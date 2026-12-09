@@ -1,0 +1,160 @@
+{
+  "zhen": {
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/645c720c-6920-470d-9bb7-3f9a6b0a9cae.bin",
+      "size": 9220016,
+      "expectedSha256Hash": "cdcad3592dc2bc4676c34c4d37203f7649ee989195cf083cbb60f1ea011f976b"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/88a4925d-ff4a-4c76-8813-95e2ac600b14.spm",
+      "size": 1359697,
+      "expectedSha256Hash": "dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/052699bf-6f88-4c74-bb14-e49a943b4f59.bin",
+      "size": 59504955,
+      "expectedSha256Hash": "3535442962ec8f4a553cc19b206befcac689ee9cddaea44fa91e21527fc30ac2"
+    }
+  },
+  "enes": {
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/50fbae09-5219-4393-ad75-28b23f44a17d.bin",
+      "size": 17140755,
+      "expectedSha256Hash": "fa7460037a3163e03fe1d23602f964bff2331da6ee813637e092ddf37156ef53"
+    },
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/d2d8de5b-b41e-4eb0-b978-dd48725e3e77.bin",
+      "size": 3347104,
+      "expectedSha256Hash": "3a113d713dec3cf1d12bba5b138ae616e28bba4bbc7fe7fd39ba145e26b86d7f"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/e9c774ba-69ff-4951-8783-895aeeb05439.spm",
+      "size": 825463,
+      "expectedSha256Hash": "909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845"
+    }
+  },
+  "ende": {
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/a5117ec6-0b87-4ae1-9c2e-5151de59af1d.spm",
+      "size": 784269,
+      "expectedSha256Hash": "417668f2ed297970febafb5b079a9d5ebc4ed0b3550ac8386d67a90473a09bd7"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/8a830d1c-e167-4238-8473-4065c65c02d2.bin",
+      "size": 17140835,
+      "expectedSha256Hash": "b3e980d6602ab0bdfe8d9315cb5fc282a16bb1c8dccf38e70945c584551c4318"
+    },
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/db204e54-8565-4bba-aa52-1e857bcc68a5.bin",
+      "size": 3943644,
+      "expectedSha256Hash": "f03eb8245042feb7a5800815b8d0dc215d7a60691632405b65c461d250cedbe6"
+    }
+  },
+  "enpt": {
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/be3a2e24-b12e-4c0e-b07a-c7b0ba6ab421.bin",
+      "size": 4345620,
+      "expectedSha256Hash": "dd0e64865277f0a1cf15a26a5b50e9e0570235afd8dab7c5e0249ad7057531d6"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/745bff57-f929-41d9-8f0f-913513cfd334.spm",
+      "size": 817234,
+      "expectedSha256Hash": "2326a27577b5ffa0b822c55fe850986961728097521de35fcc186f7d6dce72d4"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/b268bf87-94b6-4893-9da1-c4e75284ace7.bin",
+      "size": 17140899,
+      "expectedSha256Hash": "8fb05a27509bea3f67d2f59506485584d5cdbdcafa82b251576c27e91bd7011e"
+    }
+  },
+  "enru": {
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/a6257317-71eb-4ca0-83ce-279c77f7b613.bin",
+      "size": 42992955,
+      "expectedSha256Hash": "0ef9a209c5edc46692750e7505b3695655b1c7c3ec73058b641201ef18c481ce"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/fcd0f93e-defa-4990-9592-370fb368e81d.spm",
+      "size": 904455,
+      "expectedSha256Hash": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258"
+    },
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/bec0fc43-6cb1-4e63-a37f-7f6653fdda77.bin",
+      "size": 2768468,
+      "expectedSha256Hash": "3587f93c10c1d457f874c2ba7ff4d5e2686fdaf7f3fd179cfefeacab3c6990b9"
+    }
+  },
+  "enfr": {
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/808114a9-eff2-47c3-a981-b7119105c40c.spm",
+      "size": 831382,
+      "expectedSha256Hash": "4c84b95b62c930f0791466d73eb996841eef474c96d0c2f0e6c6d80640f2005a"
+    },
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/7178ceaa-3ae6-49cb-a7f0-a72bdded2d9b.bin",
+      "size": 7886500,
+      "expectedSha256Hash": "38fb44bad1fd5f1e6bfdcf15cc8baa09d61aad2a4f9c587914e24e7b5c25c32c"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/762a23ff-317e-4f0d-95ff-e9d95674a521.bin",
+      "size": 17140961,
+      "expectedSha256Hash": "0678019c4d74c8c81d2de17e3e58d3aba5f5eb48f5595d9240c17f69d30461de"
+    }
+  },
+  "enko": {
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/f8a94a6b-264c-4c06-8016-2b57364fbd90.bin",
+      "size": 6676356,
+      "expectedSha256Hash": "7734265822ce315c72334ad538e698ab3900ab8e8f04bd43768d0aecad6b6df7"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/2143a895-2f68-4f00-8ebc-40c9563f304d.spm",
+      "size": 1406926,
+      "expectedSha256Hash": "709bf0e425345e0e92ce41ed84348a1296a2107c92bdb6624404450ffecbd1f9"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/4041be52-9e75-41f1-9d4f-04801f112553.bin",
+      "size": 59504955,
+      "expectedSha256Hash": "1c310a79b61b8824b2eb26b045db043d92722f3e66ea06998f7c89f48da9f6bc"
+    }
+  },
+  "enja": {
+    "srcvocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/a2fe7bcc-ca21-4f56-a888-a3d8260b8f5b.spm",
+      "size": 796275,
+      "expectedSha256Hash": "970c98d174fc01e0339fbabbf45af36a4be3f26f819ec1a5ea1189f71e091889"
+    },
+    "trgvocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/25812b6e-b3ac-4a7b-9e72-0626f6b65714.spm",
+      "size": 827144,
+      "expectedSha256Hash": "3b3d9f8f3a034d98d0a476f1794fa79c01e4e98a967ceb6777a66ba2d03ec1e1"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/91b1ea28-75b9-429a-a748-5343775434bc.bin",
+      "size": 59376955,
+      "expectedSha256Hash": "ab8ab5b81f3796fa13b536de4a30a936a6e66ff731d70059cef74cac622539de"
+    },
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/1ce8fe88-342a-4ecd-a14a-f81a8b47accb.bin",
+      "size": 6513960,
+      "expectedSha256Hash": "bb7983e62705813d26a081e7a6c13abd280b51ec75966b4587b434b0dac02938"
+    }
+  },
+  "enar": {
+    "lex": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/11dd101f-8baf-4c42-9e00-d7c5af722fdb.bin",
+      "size": 3129264,
+      "expectedSha256Hash": "ac28575c27b29839009c67ccadb3968c2bf15638dc077bbfe6b042b4e5506a6c"
+    },
+    "model": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/aa0e27b0-fd7f-46e9-b554-9f7a883005c7.bin",
+      "size": 42992955,
+      "expectedSha256Hash": "988c78be70a37ae8a63eb8e8ecbef5fc6854522a6f3275a08e2c693e261f8518"
+    },
+    "vocab": {
+      "name": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/0677b22b-4896-4ef0-bb61-1a0199c27a3d.spm",
+      "size": 863591,
+      "expectedSha256Hash": "8d93c54aa5e2044c416ec680b5ff9af0227bd698521666e8b1a1ea1b041fbae8"
+    }
+  }
+}

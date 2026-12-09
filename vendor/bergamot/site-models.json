@@ -1,0 +1,160 @@
+{
+  "zhen": {
+    "lex": {
+      "name": "./api/language-model?pair=zhen&file=lex&v=cdcad3592dc2bc4676c34c4d37203f7649ee989195cf083cbb60f1ea011f976b",
+      "size": 9220016,
+      "expectedSha256Hash": "cdcad3592dc2bc4676c34c4d37203f7649ee989195cf083cbb60f1ea011f976b"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=zhen&file=vocab&v=dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3",
+      "size": 1359697,
+      "expectedSha256Hash": "dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3"
+    },
+    "model": {
+      "name": "./api/language-model?pair=zhen&file=model&v=3535442962ec8f4a553cc19b206befcac689ee9cddaea44fa91e21527fc30ac2",
+      "size": 59504955,
+      "expectedSha256Hash": "3535442962ec8f4a553cc19b206befcac689ee9cddaea44fa91e21527fc30ac2"
+    }
+  },
+  "enes": {
+    "model": {
+      "name": "./api/language-model?pair=enes&file=model&v=fa7460037a3163e03fe1d23602f964bff2331da6ee813637e092ddf37156ef53",
+      "size": 17140755,
+      "expectedSha256Hash": "fa7460037a3163e03fe1d23602f964bff2331da6ee813637e092ddf37156ef53"
+    },
+    "lex": {
+      "name": "./api/language-model?pair=enes&file=lex&v=3a113d713dec3cf1d12bba5b138ae616e28bba4bbc7fe7fd39ba145e26b86d7f",
+      "size": 3347104,
+      "expectedSha256Hash": "3a113d713dec3cf1d12bba5b138ae616e28bba4bbc7fe7fd39ba145e26b86d7f"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=enes&file=vocab&v=909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845",
+      "size": 825463,
+      "expectedSha256Hash": "909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845"
+    }
+  },
+  "ende": {
+    "vocab": {
+      "name": "./api/language-model?pair=ende&file=vocab&v=417668f2ed297970febafb5b079a9d5ebc4ed0b3550ac8386d67a90473a09bd7",
+      "size": 784269,
+      "expectedSha256Hash": "417668f2ed297970febafb5b079a9d5ebc4ed0b3550ac8386d67a90473a09bd7"
+    },
+    "model": {
+      "name": "./api/language-model?pair=ende&file=model&v=b3e980d6602ab0bdfe8d9315cb5fc282a16bb1c8dccf38e70945c584551c4318",
+      "size": 17140835,
+      "expectedSha256Hash": "b3e980d6602ab0bdfe8d9315cb5fc282a16bb1c8dccf38e70945c584551c4318"
+    },
+    "lex": {
+      "name": "./api/language-model?pair=ende&file=lex&v=f03eb8245042feb7a5800815b8d0dc215d7a60691632405b65c461d250cedbe6",
+      "size": 3943644,
+      "expectedSha256Hash": "f03eb8245042feb7a5800815b8d0dc215d7a60691632405b65c461d250cedbe6"
+    }
+  },
+  "enpt": {
+    "lex": {
+      "name": "./api/language-model?pair=enpt&file=lex&v=dd0e64865277f0a1cf15a26a5b50e9e0570235afd8dab7c5e0249ad7057531d6",
+      "size": 4345620,
+      "expectedSha256Hash": "dd0e64865277f0a1cf15a26a5b50e9e0570235afd8dab7c5e0249ad7057531d6"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=enpt&file=vocab&v=2326a27577b5ffa0b822c55fe850986961728097521de35fcc186f7d6dce72d4",
+      "size": 817234,
+      "expectedSha256Hash": "2326a27577b5ffa0b822c55fe850986961728097521de35fcc186f7d6dce72d4"
+    },
+    "model": {
+      "name": "./api/language-model?pair=enpt&file=model&v=8fb05a27509bea3f67d2f59506485584d5cdbdcafa82b251576c27e91bd7011e",
+      "size": 17140899,
+      "expectedSha256Hash": "8fb05a27509bea3f67d2f59506485584d5cdbdcafa82b251576c27e91bd7011e"
+    }
+  },
+  "enru": {
+    "model": {
+      "name": "./api/language-model?pair=enru&file=model&v=0ef9a209c5edc46692750e7505b3695655b1c7c3ec73058b641201ef18c481ce",
+      "size": 42992955,
+      "expectedSha256Hash": "0ef9a209c5edc46692750e7505b3695655b1c7c3ec73058b641201ef18c481ce"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=enru&file=vocab&v=56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258",
+      "size": 904455,
+      "expectedSha256Hash": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258"
+    },
+    "lex": {
+      "name": "./api/language-model?pair=enru&file=lex&v=3587f93c10c1d457f874c2ba7ff4d5e2686fdaf7f3fd179cfefeacab3c6990b9",
+      "size": 2768468,
+      "expectedSha256Hash": "3587f93c10c1d457f874c2ba7ff4d5e2686fdaf7f3fd179cfefeacab3c6990b9"
+    }
+  },
+  "enfr": {
+    "vocab": {
+      "name": "./api/language-model?pair=enfr&file=vocab&v=4c84b95b62c930f0791466d73eb996841eef474c96d0c2f0e6c6d80640f2005a",
+      "size": 831382,
+      "expectedSha256Hash": "4c84b95b62c930f0791466d73eb996841eef474c96d0c2f0e6c6d80640f2005a"
+    },
+    "lex": {
+      "name": "./api/language-model?pair=enfr&file=lex&v=38fb44bad1fd5f1e6bfdcf15cc8baa09d61aad2a4f9c587914e24e7b5c25c32c",
+      "size": 7886500,
+      "expectedSha256Hash": "38fb44bad1fd5f1e6bfdcf15cc8baa09d61aad2a4f9c587914e24e7b5c25c32c"
+    },
+    "model": {
+      "name": "./api/language-model?pair=enfr&file=model&v=0678019c4d74c8c81d2de17e3e58d3aba5f5eb48f5595d9240c17f69d30461de",
+      "size": 17140961,
+      "expectedSha256Hash": "0678019c4d74c8c81d2de17e3e58d3aba5f5eb48f5595d9240c17f69d30461de"
+    }
+  },
+  "enko": {
+    "lex": {
+      "name": "./api/language-model?pair=enko&file=lex&v=7734265822ce315c72334ad538e698ab3900ab8e8f04bd43768d0aecad6b6df7",
+      "size": 6676356,
+      "expectedSha256Hash": "7734265822ce315c72334ad538e698ab3900ab8e8f04bd43768d0aecad6b6df7"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=enko&file=vocab&v=709bf0e425345e0e92ce41ed84348a1296a2107c92bdb6624404450ffecbd1f9",
+      "size": 1406926,
+      "expectedSha256Hash": "709bf0e425345e0e92ce41ed84348a1296a2107c92bdb6624404450ffecbd1f9"
+    },
+    "model": {
+      "name": "./api/language-model?pair=enko&file=model&v=1c310a79b61b8824b2eb26b045db043d92722f3e66ea06998f7c89f48da9f6bc",
+      "size": 59504955,
+      "expectedSha256Hash": "1c310a79b61b8824b2eb26b045db043d92722f3e66ea06998f7c89f48da9f6bc"
+    }
+  },
+  "enja": {
+    "srcvocab": {
+      "name": "./api/language-model?pair=enja&file=srcvocab&v=970c98d174fc01e0339fbabbf45af36a4be3f26f819ec1a5ea1189f71e091889",
+      "size": 796275,
+      "expectedSha256Hash": "970c98d174fc01e0339fbabbf45af36a4be3f26f819ec1a5ea1189f71e091889"
+    },
+    "trgvocab": {
+      "name": "./api/language-model?pair=enja&file=trgvocab&v=3b3d9f8f3a034d98d0a476f1794fa79c01e4e98a967ceb6777a66ba2d03ec1e1",
+      "size": 827144,
+      "expectedSha256Hash": "3b3d9f8f3a034d98d0a476f1794fa79c01e4e98a967ceb6777a66ba2d03ec1e1"
+    },
+    "model": {
+      "name": "./api/language-model?pair=enja&file=model&v=ab8ab5b81f3796fa13b536de4a30a936a6e66ff731d70059cef74cac622539de",
+      "size": 59376955,
+      "expectedSha256Hash": "ab8ab5b81f3796fa13b536de4a30a936a6e66ff731d70059cef74cac622539de"
+    },
+    "lex": {
+      "name": "./api/language-model?pair=enja&file=lex&v=bb7983e62705813d26a081e7a6c13abd280b51ec75966b4587b434b0dac02938",
+      "size": 6513960,
+      "expectedSha256Hash": "bb7983e62705813d26a081e7a6c13abd280b51ec75966b4587b434b0dac02938"
+    }
+  },
+  "enar": {
+    "lex": {
+      "name": "./api/language-model?pair=enar&file=lex&v=ac28575c27b29839009c67ccadb3968c2bf15638dc077bbfe6b042b4e5506a6c",
+      "size": 3129264,
+      "expectedSha256Hash": "ac28575c27b29839009c67ccadb3968c2bf15638dc077bbfe6b042b4e5506a6c"
+    },
+    "model": {
+      "name": "./api/language-model?pair=enar&file=model&v=988c78be70a37ae8a63eb8e8ecbef5fc6854522a6f3275a08e2c693e261f8518",
+      "size": 42992955,
+      "expectedSha256Hash": "988c78be70a37ae8a63eb8e8ecbef5fc6854522a6f3275a08e2c693e261f8518"
+    },
+    "vocab": {
+      "name": "./api/language-model?pair=enar&file=vocab&v=8d93c54aa5e2044c416ec680b5ff9af0227bd698521666e8b1a1ea1b041fbae8",
+      "size": 863591,
+      "expectedSha256Hash": "8d93c54aa5e2044c416ec680b5ff9af0227bd698521666e8b1a1ea1b041fbae8"
+    }
+  }
+}
