@@ -273,11 +273,44 @@ window.Fieldnotes = (() => {
       )
     );
   }
-  function sceneHeading(kind, titleKey, headingTag = "h2") {
+  // Coordinates use the same 220 × 100 frame as the connecting lines.
+  const sceneStars = {
+    research: [[29, 72], [99, 36], [182, 19]],
+    project: [[33, 70], [120, 21], [185, 49]],
+    work: [[27, 72], [111, 50], [192, 29]],
+    social: [[38, 50], [118, 18], [172, 78]],
+    interest: [[30, 80], [113, 36], [184, 20]],
+  };
+  const sceneSelection = new Map();
+  function starChart(kind, entries, selected) {
+    const points = sceneStars[kind].slice(0, entries.length);
+    const lines = points.slice(1).map(([x, y], i) => {
+      const [fromX, fromY] = points[i];
+      const dx = x - fromX, dy = y - fromY;
+      return `<i class="star-line" style="left:${fromX / 2.2}%;top:${fromY}%;width:${Math.hypot(dx, dy) / 2.2}%;rotate:${Math.atan2(dy, dx)}rad" aria-hidden="true"></i>`;
+    }).join("");
+    const stars = entries.map((entry, i) => {
+      const [x, y] = points[i];
+      const label = tr(entry.title);
+      return `<button type="button" class="scene-star" style="left:${x / 2.2}%;top:${y}%" data-star="${e(entry.id)}" aria-label="${label}" title="${label}" aria-pressed="${entry.id === selected.id}"><span aria-hidden="true"></span></button>`;
+    }).join("");
+    return `<div class="scene-explorer"><div class="scene-chart" dir="ltr" role="group" aria-label="${e(t("chooseEntry"))}"><i class="scene-trace" aria-hidden="true"></i>${lines}${stars}</div>
+      ${entries.length > 1 ? `<p class="chart-hint">${t("chooseEntry")}</p>` : ""}</div>`;
+  }
+  const hasSliceDemo = (entry) => entry.id === "atlas-example-cloud-slice" && isOriginalExample(entry);
+  function sceneReading(entry) {
+    const label = hasSliceDemo(entry) ? "tryDemo" : isOriginalExample(entry) ? "readExample" : "details";
+    return `<button type="button" class="scene-read" data-entry="${e(entry.id)}"><span class="scene-read-label">${t(label)}</span><span class="scene-read-title">${tr(entry.title)}<b aria-hidden="true">→</b></span></button>`;
+  }
+  function sceneHeading(kind, titleKey, entries, headingTag = "h2") {
     const scene = scenes[kind];
-    return `<div class="scene scene-${kind}"><img class="scene-image" src="${sceneArt(kind)}" width="1400" height="500" loading="lazy" decoding="async" alt="">
+    const featured = entries.slice(0, sceneStars[kind].length);
+    const selected = featured.find((entry) => entry.id === sceneSelection.get(kind)) || featured[0];
+    return `<div class="scene scene-${kind}" data-scene="${kind}"><img class="scene-image" src="${sceneArt(kind)}" width="1400" height="500" loading="lazy" decoding="async" alt="${e(t(scene.text))}">
       <div class="scene-copy"><p class="scene-object">${t(scene.label)}</p>
-      <${headingTag}>${t(titleKey)}</${headingTag}><p class="scene-caption">${t(scene.text)}</p></div></div>`;
+      <${headingTag}>${t(titleKey)}</${headingTag}></div>
+      ${selected ? starChart(kind, featured, selected) + `<div class="scene-reading" aria-live="polite">${sceneReading(selected)}</div>` : ""}
+      </div>`;
   }
   const date = (entry) =>
     entry.period ? '<span class="date">' + tr(entry.period) + "</span>" : "";
@@ -341,7 +374,7 @@ window.Fieldnotes = (() => {
       (topics ? '<div class="cards">' + topics + "</div>" : "") +
       (studies ? '<div class="study-list">' + studies + "</div>" : "");
     $("research").innerHTML =
-      sceneHeading("research", "researchTitle") +
+      sceneHeading("research", "researchTitle", cards) +
       filters +
       (body || emptySection(state.filter === "study" ? "study" : "topic"));
   }
@@ -372,13 +405,12 @@ window.Fieldnotes = (() => {
       .join("");
     $("project-list").innerHTML =
       '<div class="project-feature">' +
-      sceneHeading("project", "project") +
+      sceneHeading("project", "project", list) +
       '<div class="project-entries">' +
       (rows || emptySection("project")) +
       "</div></div>";
   }
-  function recordEntries(kind, className, titleTag) {
-    const entries = state.data.entries.filter((x) => x.kind === kind);
+  function recordEntries(kind, entries, className, titleTag) {
     if (!entries.length) return emptySection(kind);
     return entries
       .map(
@@ -391,12 +423,14 @@ window.Fieldnotes = (() => {
   function records() {
     const groups = ["work", "social"]
       .map(
-        (kind) =>
-          '<div class="record-group">' +
-          sceneHeading(kind, kind, "h3") +
+        (kind) => {
+          const entries = state.data.entries.filter((entry) => entry.kind === kind);
+          return '<div class="record-group">' +
+          sceneHeading(kind, kind, entries, "h3") +
           '<div class="timeline">' +
-          recordEntries(kind, "record", "h4") +
-          "</div></div>",
+          recordEntries(kind, entries, "record", "h4") +
+          "</div></div>";
+        },
       )
       .join("");
     $("experience").innerHTML =
@@ -405,10 +439,11 @@ window.Fieldnotes = (() => {
       '</h2></div><div class="record-groups">' +
       groups +
       "</div>";
+    const interests = state.data.entries.filter((entry) => entry.kind === "interest");
     $("interest-list").innerHTML =
-      sceneHeading("interest", "offHours") +
+      sceneHeading("interest", "offHours", interests) +
       '<div class="interest-grid">' +
-      recordEntries("interest", "interest-card", "h3") +
+      recordEntries("interest", interests, "interest-card", "h3") +
       "</div>";
   }
   function footer() {
@@ -471,6 +506,7 @@ window.Fieldnotes = (() => {
   function detail(id) {
     const x = state.data.entries.find((item) => item.id === id);
     if (!x) return;
+    const showSlice = hasSliceDemo(x);
     showDialog(
       '<img class="dialog-art" src="' +
         (scenes[x.kind] ? sceneArt(x.kind) : diagramFor(x.track)) +
@@ -485,9 +521,14 @@ window.Fieldnotes = (() => {
         tr(x.summary) +
         "</p>" +
         (x.detail ? '<p class="rich">' + tr(x.detail) + "</p>" : "") +
+        (showSlice ? `<div class="cloud-demo"><canvas width="900" height="390" role="img" aria-label="${e(t("sliceView"))}"></canvas>
+          <label for="slice-height">${t("sliceHeight")} <output data-height for="slice-height"></output></label>
+          <input id="slice-height" type="range" min="0" max="90" value="75" dir="ltr">
+          <p>${t("pointCount")} <span data-points></span></p></div>` : "") +
         "</div>",
       { entry: id },
     );
+    if (showSlice) window.mountCloudSlice($("dialog-body").querySelector(".cloud-demo"));
   }
   function closeDialog() {
     if (
@@ -616,6 +657,17 @@ window.Fieldnotes = (() => {
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button,a");
     if (!b) return;
+    if (b.hasAttribute("data-star")) {
+      const entry = state.data.entries.find((item) => item.id === b.dataset.star);
+      const scene = b.closest("[data-scene]");
+      if (!scene || !entry) return;
+      sceneSelection.set(scene.dataset.scene, entry.id);
+      scene.querySelectorAll("[data-star]").forEach((star) =>
+        star.setAttribute("aria-pressed", String(star === b))
+      );
+      scene.querySelector(".scene-reading").innerHTML = sceneReading(entry);
+      return;
+    }
     if (b.hasAttribute("data-planet") || b.hasAttribute("data-show-all")) {
       if (
         ev.ctrlKey ||
@@ -774,6 +826,14 @@ window.Fieldnotes = (() => {
     $("dialog").close();
     localise();
     if ($("notice").hidden) notice("saved", { duration: 2600 });
+  }
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((changes) => {
+      for (const change of changes) {
+        change.target.toggleAttribute("data-in-view", change.isIntersecting);
+      }
+    });
+    document.querySelectorAll("main > .section").forEach((section) => observer.observe(section));
   }
   init();
   return {
