@@ -43,6 +43,11 @@ window.Fieldnotes = (() => {
   let desired = new URL(location.href).searchParams.get("lang");
   const offline =
     location.protocol === "file:" || window.FIELDNOTES_PORTABLE === true;
+  const visitorReadOnly =
+    window.FIELDNOTES_VISITOR_READ_ONLY === true &&
+    location.protocol !== "file:" &&
+    !(window.FIELDNOTES_MODEL_SERVER === true &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
   const storageKey = "fieldnotes-content-v1:" + location.pathname;
   const tracks = ["ai", "vision", "embodied", "neuro"];
   const trackFromURL = () => {
@@ -57,7 +62,7 @@ window.Fieldnotes = (() => {
         : "zh-Hans",
     data: structuredClone(NotebookSample.content),
     revision: 0,
-    canEdit: offline,
+    canEdit: offline && !visitorReadOnly,
     offline,
     filter: "all",
     track: trackFromURL(),
@@ -700,6 +705,16 @@ window.Fieldnotes = (() => {
       });
   }
   async function init() {
+    if (visitorReadOnly) {
+      const url = new URL(location.href);
+      if (url.searchParams.has("edit")) {
+        url.searchParams.delete("edit");
+        history.replaceState(null, "", url);
+      }
+      if (validContent(window.FIELDNOTES_FILE)) state.data = window.FIELDNOTES_FILE;
+      localise();
+      return;
+    }
     if (offline) {
       let d = window.FIELDNOTES_FILE;
       try {
@@ -729,6 +744,7 @@ window.Fieldnotes = (() => {
     }
   }
   async function save(d) {
+    if (visitorReadOnly) throw Error("readOnly");
     if (!validContent(d)) throw Error("invalid");
     if (offline) {
       try {
@@ -762,6 +778,7 @@ window.Fieldnotes = (() => {
   init();
   return {
     state,
+    visitorReadOnly,
     t,
     e,
     icon,

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hans" dir="ltr">
 <head>
-  <script>window.FIELDNOTES_PORTABLE=true;</script>
+  <script>window.FIELDNOTES_PORTABLE=true;window.FIELDNOTES_VISITOR_READ_ONLY=true;</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#081124">
@@ -13,8 +13,8 @@
   <script defer src="./field/sample.js"></script>
   <script defer src="./field/content.js"></script>
   <script defer src="./field/translation.js"></script>
-  <script defer src="./field/notebook.js"></script>
-  <script defer src="./field/editor.js"></script>
+  <script defer src="./field/notebook.js?v=visitor-readonly-1"></script>
+  <script defer src="./field/editor.js?v=visitor-readonly-1"></script>
 </head>
 <body>
   <a class="skip" href="#main" id="skip">跳到正文</a>
@@ -29,6 +29,6 @@
   <footer><div class="wrap foot" id="footer"></div></footer>
   <dialog id="dialog"><div id="dialog-body"></div></dialog>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-  <noscript>请开启 JavaScript 以使用个人主页、资料编辑和语言切换。Please enable JavaScript to view this notebook.</noscript>
+  <noscript>请开启 JavaScript 以使用个人主页和语言切换。Please enable JavaScript to view this notebook.</noscript>
 </body>
 </html>

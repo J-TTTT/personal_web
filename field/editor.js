@@ -1,4 +1,5 @@
 window.NotebookEditor = (() => {
+  if (Fieldnotes.visitorReadOnly) return undefined;
   const {
     state,
     t,
