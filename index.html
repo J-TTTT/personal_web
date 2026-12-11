@@ -1,35 +1,52 @@
 <!doctype html>
-<html lang="zh-Hans" dir="ltr">
+<html lang="zh-Hans">
 <head>
-  <script>window.FIELDNOTES_PORTABLE=true;window.FIELDNOTES_VISITOR_READ_ONLY=true;</script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081124">
-  <meta name="description" content="人工智能、计算机视觉、具身智能与 AI4Science 脑科学的个人研究星图。">
-  <title>星图手记 · 个人研究主页</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f20">
+  <meta name="description" content="星图手记 · 个人研究主页">
+  <title>星图手记 · 研究星图</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./field/style.css?v=section-stars-1">
-  <script defer src="./field/languages.js?v=section-stars-1"></script>
-  <script defer src="./field/sample.js?v=section-stars-1"></script>
-  <script defer src="./field/content.js"></script>
-  <script defer src="./field/translation.js"></script>
-  <script defer src="./field/cloud-slice.js?v=section-stars-1"></script>
-  <script defer src="./field/notebook.js?v=section-stars-1"></script>
-  <script defer src="./field/editor.js?v=visitor-readonly-1"></script>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <a class="skip" href="#main" id="skip">跳到正文</a>
-  <header class="mast"><div class="wrap header-inner" id="header"></div></header>
-  <main id="main" tabindex="-1">
-    <section id="home" class="hero"><div class="wrap hero-inner" id="cover"></div></section>
-    <section id="research" class="section wrap" tabindex="-1"></section>
-    <section id="projects" class="section project-section"><div class="wrap" id="project-list"></div></section>
-    <section id="experience" class="section wrap"></section>
-    <section id="life" class="section life-section"><div class="wrap" id="interest-list"></div></section>
+  <a class="skip" id="skip" href="#page"></a>
+  <header class="mast">
+    <a class="brand" href="#home"><img src="./favicon.svg" width="35" height="35" alt=""><span id="brand"></span></a>
+    <div class="tools"><button type="button" id="motion"></button><select id="language" aria-label="语言"></select></div>
+    <nav class="sector-cards" id="sector-nav" hidden></nav>
+  </header>
+  <main id="page" tabindex="-1">
+    <div id="home">
+      <div class="home-copy"><p class="eyebrow" id="home-kicker"></p><h1 id="home-title"></h1>
+          <p id="home-intro"></p><div class="home-actions"><a class="action" id="explore" href="#research"></a><a class="browse-link" id="browse-link" href="#browse/profile"></a></div>
+      </div>
+      <div class="map-stage">
+        <div class="space-photo"></div>
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <div id="system">
+          <a class="sun-wrap" id="sun" href="#profile"><span class="origin-nebula" aria-hidden="true"></span>
+            <span class="planet-label sun-label"><span class="zh"></span> <small aria-hidden="true" dir="ltr">M1</small></span></a>
+        </div>
+        <label class="orbit-switch"><input type="checkbox" id="orbit-guides" aria-controls="system"><span id="orbit-guides-label"></span></label>
+      </div>
+    </div>
+    <nav class="dock sector-cards" id="dock"></nav>
+    <div id="home-reading">
+      <section id="home-about" aria-labelledby="home-about-title"></section>
+      <section id="home-overview" class="inner" aria-labelledby="overview-title"></section>
+    </div>
+    <article id="destination" hidden></article>
   </main>
-  <footer><div class="wrap foot" id="footer"></div></footer>
-  <dialog id="dialog"><div id="dialog-body"></div></dialog>
-  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-  <noscript>请开启 JavaScript 以使用个人主页和语言切换。Please enable JavaScript to view this notebook.</noscript>
+  <noscript>请启用 JavaScript 以浏览互动星图。Please enable JavaScript to explore the atlas.</noscript>
+  <script defer src="./data.js"></script>
+  <script defer src="./notebook/languages.js"></script>
+  <script defer src="./notebook/sample.js"></script>
+  <script defer src="./notebook/content.js"></script>
+  <script defer src="./notebook/cloud-slice.js"></script>
+  <script defer src="./orbit.js"></script>
+  <script defer src="./surface.js"></script>
+  <script defer src="./planet-motion.js"></script>
+  <script defer src="./main.js"></script>
 </body>
 </html>
