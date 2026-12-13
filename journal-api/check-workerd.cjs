@@ -10,6 +10,10 @@ const worker = readFileSync(join(__dirname,"worker.mjs"),"utf8");
 const base = "https://tangjh-field-journal.561809993.workers.dev/api/journal/";
 const owner = 98725770;
 const calls = [];
+const {generateKeyPairSync,verify} = require("node:crypto");
+const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+const pem=privateKey.export({format:"pem",type:"pkcs1"});
+let selected=false;
 async function github(request) {
   const url = new URL(request.url);
   calls.push(url.pathname);
@@ -28,6 +32,24 @@ async function github(request) {
     assert.equal(request.headers.get("authorization"),"Bearer test-access");
     return Response.json({id:owner});
   }
+  if (url.href==="https://api.github.com/app-manifests/pages/conversions") {
+    return Response.json({owner:{id:owner},client_id:"pages-app",slug:"pages-demo",pem,permissions:{actions:"write",metadata:"read"}});
+  }
+  if (url.pathname==="/repos/J-TTTT/personal_web/installation") {
+    const [header,body,sig]=request.headers.get("authorization").slice(7).split(".");
+    assert.ok(verify("RSA-SHA256",Buffer.from(header+"."+body),publicKey,Buffer.from(sig,"base64url")));
+    assert.equal(JSON.parse(Buffer.from(body,"base64url")).iss,"pages-app");
+    return Response.json({account:{id:owner},repository_selection:selected?"selected":"all",id:25,permissions:{actions:"write"}});
+  }
+  if (url.pathname==="/app/installations/25/access_tokens") {
+    assert.deepEqual(await request.json(),{repositories:["personal_web"],permissions:{actions:"write"}});
+    return Response.json({token:"only-on-server"});
+  }
+  if (url.pathname==="/repos/J-TTTT/personal_web/actions/workflows/pages.yml/dispatches") {
+    assert.equal(request.headers.get("authorization"),"Bearer only-on-server");
+    assert.deepEqual(await request.json(),{ref:"main"});
+    return Response.json({workflow_run_id:222});
+  }
   throw new Error("Unexpected outbound request");
 }
 const cookie = (response,name) => response.headers.getSetCookie()
@@ -35,8 +57,9 @@ const cookie = (response,name) => response.headers.getSetCookie()
 
 async function check() {
   const options = {
-    name:"journal-test",cf:false,modules:true,compatibilityDate:config.compatibility_date,
-    script:worker+'\nexport default gateway("demo desk");',
+    name:"journal-test",cf:false,compatibilityDate:config.compatibility_date,
+    modules:[{type:"ESModule",path:join(__dirname,"worker.mjs"),contents:worker+'\nexport default gateway("demo desk");'},
+      {type:"ESModule",path:join(__dirname,"pages.mjs")}],
     durableObjects:{JOURNAL:{className:"JournalStore",useSQLite:true}},
     outboundService:github
   };
@@ -109,6 +132,36 @@ async function check() {
     console.log("Section draft isolation, publishing, photos, session checks and concurrent editing passed");
     assert.deepEqual(calls,["/app-manifests/demo/conversions","/login/oauth/access_token","/user"]);
     console.log("workerd registration, OAuth, desk access and draft privacy passed");
+    const snapshot=await (await get("snapshot",session)).json();
+    assert.deepEqual(snapshot,{revision:4,sections:await live(),posts:[]});
+    assert.equal((await get("site")).headers.get("X-Atlas-Revision"),"4");
+    assert.equal((await get("pages-setup")).status,303);
+    assert.equal((await get("pages-installed")).status,401);
+    const form=await get("pages-setup",session);
+    const html=await form.text();
+    const manifest=JSON.parse(html.match(/name="manifest" value='([^']+)'/)[1]);
+    assert.equal(manifest.public,false);
+    assert.deepEqual(manifest.default_permissions,{actions:"write"});
+    assert.equal(manifest.setup_url,base+"pages-installed");
+    const pageState=html.match(/apps\/new\?state=([\w-]+)/)[1];
+    const install=await get("pages-registered?code=pages&state="+pageState,session+"; "+cookie(form,"-flow"));
+    assert.equal(install.headers.get("location"),"https://github.com/apps/pages-demo/installations/new");
+    assert.match(await (await get("pages-installed",session)).text(),/请确认安装范围/);
+    assert.ok(!calls.includes("/app/installations/25/access_tokens"));
+    selected=true;
+    assert.match(await (await get("pages-installed?installation_id=333",session)).text(),/自动发布已连接/);
+    async function expectBuilds(n) {
+      const count=()=>calls.filter(path=>path.endsWith("pages.yml/dispatches")).length;
+      for (let i=0; i<55 && count()<n; ++i) await new Promise(resolve=>setTimeout(resolve,100));
+      assert.equal(count(),n);
+    }
+    await expectBuilds(1);
+    assert.equal((await write("publish",{item,revision:1})).status,200);
+    assert.deepEqual((await (await get("snapshot")).json()).posts,[item]);
+    assert.equal((await write("withdraw",{id:item.id,revision:2})).status,200);
+    assert.deepEqual(await (await get("snapshot")).json(),{...snapshot,revision:6});
+    await expectBuilds(2);
+    console.log("Public snapshot, separate signed GitHub App, scoped dispatch and coalesced edits passed");
   } finally {
     await mf.dispose();
     scratch.remove();

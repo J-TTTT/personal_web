@@ -4,7 +4,9 @@
 
 ## 在 GitHub 上更新
 
-网站通过 GitHub Pages 从 `main` 分支根目录发布，域名为 [tangjh-jt.cv](https://tangjh-jt.cv/)。
+网站通过 [Publish website](https://github.com/J-TTTT/personal_web/actions/workflows/pages.yml) 构建，并由 GitHub Pages 发布到 [tangjh-jt.cv](https://tangjh-jt.cv/)。界面调整推送到 `main` 后自动构建。后台发布分栏、发布或更新日志、撤回文章时也会触发构建。草稿操作不会触发。
+
+构建只匿名获取公开的 `snapshot` 和它引用的图片。前端和构建脚本共用字段校验。生成的 HTML 和图片位于临时目录 `_site/`，只上传 Pages 部署包，不提交到 Git 历史。构建失败时继续提供上次成功部署的网页。连续发布会合并，后台会检查任务结果并对失败进行有限重试。公开资料可能留在此前的部署包、浏览器和其他缓存中，撤下后请等待下一次部署和缓存刷新。
 
 ## 站长工作台
 
@@ -18,9 +20,10 @@
 
 ## 公开内容缓存
 
-- 正式站会在当前浏览器中保存成功读取的公开资料、分栏、日志和已查看的公开图片。页面先读取缓存，同时向后台请求最新内容。更新或撤下的内容会在下次成功同步时替换本机版本。草稿、管理接口和登录信息不写入这个缓存。
-- 没有缓存时会显示加载提示。连接失败后会自动重试，间隔逐步延长至 30 秒，恢复联网或切回页面也会检查更新。可在页脚点击「立即重试」。如果浏览器禁用了站点存储，仍可联网浏览，刷新后需要重新加载内容。
-- 这项缓存用于公开内容服务响应较慢时。首次访问和加载网页程序、星图素材仍需网络。
+- 首次访问即可读取 HTML 中随网站发布的资料、分栏及日志，图片也随网站部署。构建期间网页先提供上一次成功生成的内容，并在后台读取最新版本。
+- 浏览器会缓存成功读取的公开内容和看过的公开图片，按发布版本号选取新内容。后台同步成功后会更新或撤下相应内容。草稿、管理接口和登录信息不进入公开缓存。
+- 连接失败时保留可读版本并重试，间隔逐步延长至 30 秒。恢复联网、切回页面或在页脚点击「立即重试」也会检查更新。首次下载网站和星图素材仍需网络。
+
 
 ## 浏览
 
@@ -49,6 +52,8 @@
 在 `journal-api` 目录运行 `npx wrangler deploy` 更新服务。写作台和私密接口都位于 `https://tangjh-field-journal.561809993.workers.dev/api/journal/`。公开站点读取 `posts`、`site` 和已公开的图片。部署时 `build.mjs` 将公用日志模块、样式、编辑器和网站初始内容打包到工作台。改动这些文件后需重新部署 Worker。保留 `JournalStore` 的迁移、命名空间和对象名，重命名会影响已有数据。不要将开发配置、密钥、导出文件或本地数据库提交到 Git 仓库。
 
 首次部署后，站长使用管理该站的 GitHub 账号访问 [首次设置](https://tangjh-field-journal.561809993.workers.dev/api/journal/setup)。确认创建仅用于本站身份验证的私有 GitHub App，无需授予仓库读写权限。凭据由 GitHub 直接交给后台，设置完成后此入口关闭。再次登录从日志页面进入即可。
+
+自动发布需在 [Pages 设置](https://github.com/J-TTTT/personal_web/settings/pages) 选择 GitHub Actions 作为发布来源。然后用站长账号打开[连接自动发布](https://tangjh-field-journal.561809993.workers.dev/api/journal/pages-setup)，创建独立的私有 GitHub App 并选择 Only select repositories，只勾选 `J-TTTT/personal_web`。发布应用请求 Actions 写入权限，凭据由后台保存，每次只向本站仓库申请短期令牌。已连接时再次打开该页可检查安装状态，达到重试上限后可由此恢复。身份验证应用仍不需要仓库权限。
 
 在仓库根目录使用 Node.js 24 运行 `node --test journal-api/*.test.mjs` 验证权限和发布流程。测试只访问临时内存数据库，GitHub 身份由测试替身提供。安装 Miniflare 后可运行 `node journal-api/check-workerd.cjs`，在临时数据库中验证 Workers 登录、栏目权限、图片隐私和并发修改。
 

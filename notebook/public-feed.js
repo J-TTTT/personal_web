@@ -1,34 +1,7 @@
 // Public website only. The owner desk does not load this script.
 (() => {
   "use strict";
-  if (location.origin !== "https://tangjh-jt.cv") return;
-  const api = "https://tangjh-field-journal.561809993.workers.dev/api/journal/";
-  const storage = Promise.resolve().then(()=>caches.open("atlas-published-v1")).catch(()=>null);
   const photoID = /^img-[\w-]{43}$/;
-
-  // A broken cache or a storage quota must never block a successful request.
-  async function read(path,decode) {
-    try {
-      const hit = await (await storage)?.match(api+path);
-      if (hit) return await decode(hit);
-    } catch {}
-    return null;
-  }
-  async function write(path,response) {
-    try { await (await storage)?.put(api+path,response); } catch {}
-  }
-  async function download(path,decode) {
-    const controller = new AbortController();
-    const timeout = setTimeout(()=>controller.abort(),10000);
-    try {
-      const response = await fetch(api+path,{
-        credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal
-      });
-      if (response.status!==200) throw new Error("Public content unavailable");
-      return await decode(response);
-    } finally { clearTimeout(timeout); }
-  }
-
   // Only accept the public response contracts, including intentional empty
   // lists. A private envelope, bad link or malformed record is never persisted.
   function check(ok) { if (!ok) throw new Error("Invalid public response"); }
@@ -44,12 +17,11 @@
     }
     if (record.image) check(photoID.test(record.image));
   }
-  async function sections(response) {
-    const data=await response.json();
+  function sections(data,types) {
     check(object(data) && Object.keys(data).length===1 && object(data.sections));
     for (const [key,doc] of Object.entries(data.sections)) {
-      check(Object.hasOwn(AtlasContent.sections,key));
-      const {kind}=AtlasContent.sections[key];
+      check(Object.hasOwn(types,key));
+      const {kind}=types[key];
       if (key==="profile") {
         fields(doc,["label","intro","brand","name","role","location","bio","email","url","linkText","image"]);
         check(doc.brand?.trim());
@@ -67,8 +39,7 @@
     }
     return data.sections;
   }
-  async function posts(response) {
-    const data=await response.json();
+  function posts(data) {
     check(object(data) && Object.keys(data).length===1 && Array.isArray(data.posts));
     for (const post of data.posts) {
       fields(post,["id","title","tag","period","detail"]);
@@ -77,11 +48,69 @@
     return data.posts;
   }
 
+  function snapshot(data,types) {
+    check(object(data) && Object.keys(data).length===3 && Number.isSafeInteger(data.revision) && data.revision>0);
+    return {revision:data.revision,sections:sections({sections:data.sections},types),posts:posts({posts:data.posts})};
+  }
+  function photos(live) {
+    const keep=new Set();
+    for (const doc of Object.values(live)) {
+      if (doc.image) keep.add(doc.image);
+      for (const row of doc.entries||[]) if (row.image) keep.add(row.image);
+    }
+    return keep;
+  }
+
+  // The Pages builder uses the very same public contract without running the UI.
+  if (typeof module!=="undefined" && module.exports) {
+    module.exports={snapshot,photos};
+    return;
+  }
+  if (location.origin !== "https://tangjh-jt.cv") return;
+  let bundled;
+  try {
+    const json=document.getElementById("published-snapshot")?.textContent;
+    if (json) bundled=snapshot(JSON.parse(json),AtlasContent.sections);
+  } catch {} // A missing or damaged build must not block the API/cache.
+  const bundledPhotos=photos(bundled?.sections || {});
+
+  const api = "https://tangjh-field-journal.561809993.workers.dev/api/journal/";
+  const storage = Promise.resolve().then(()=>caches.open("atlas-published-v1")).catch(()=>null);
+
+  // A broken cache or a storage quota must never block a successful request.
+  async function read(path,decode) {
+    try {
+      const hit = await (await storage)?.match(api+path);
+      if (hit) return await decode(hit);
+    } catch {}
+    return null;
+  }
+  async function write(path,response) {
+    try { await (await storage)?.put(api+path,response); } catch {}
+  }
+  async function download(path,decode,base=api) {
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),10000);
+    try {
+      const response = await fetch(base+path,{
+        credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal
+      });
+      if (response.status!==200) throw new Error("Public content unavailable");
+      return await decode(response);
+    } finally { clearTimeout(timeout); }
+  }
+
   // Each feed has one outstanding request and one retry timer. A late cache
   // read cannot overwrite a fresh response, even when the fresh list is empty.
-  function feed(path,decode) {
-    let timer, running=false, fresh=false, attempts=0, previous;
-    const state={value:null,failed:false,refresh,onchange:null};
+  function feed(path,validate,initial) {
+    let revision=bundled?.revision || 0;
+    let timer, running=false, fresh=false, attempts=0, previous=JSON.stringify(initial);
+    const state={value:initial ?? null,failed:false,refresh,onchange:null};
+    async function decode(response) {
+      const version=Number(response.headers.get("X-Atlas-Revision") || 0);
+      check(Number.isSafeInteger(version) && version>=0);
+      return {version,value:validate(await response.json(),AtlasContent.sections)};
+    }
     function apply(value,failed) {
       const version=JSON.stringify(value);
       if (previous===version && failed===state.failed) return;
@@ -91,8 +120,10 @@
       state.onchange?.();
     }
     // Read while the graphics scripts initialise, without waiting to start the network.
-    read(path,decode).then(value=>{
-      if (!fresh && value!==null) apply(value,state.failed);
+    read(path,decode).then(cached=>{
+      if (!cached || cached.version<revision || (cached.version===revision && (fresh || bundled))) return;
+      revision=cached.version;
+      apply(cached.value,state.failed);
     });
     async function refresh() {
       if (running) return;
@@ -101,7 +132,10 @@
       running=true;
       let value;
       try {
-        value=await download(path,decode);
+        const latest=await download(path,decode);
+        check(latest.version>=revision);
+        revision=latest.version;
+        value=latest.value;
       } catch {
         timer=setTimeout(refresh,Math.min(30000,1500*2**Math.min(attempts++,5)));
         apply(state.value,true);
@@ -110,7 +144,7 @@
       fresh=true;
       attempts=0;
       const envelope=path==="site" ? {sections:value} : {posts:value};
-      write(path,new Response(JSON.stringify(envelope),{headers:{"Content-Type":"application/json"}}));
+      write(path,new Response(JSON.stringify(envelope),{headers:{"Content-Type":"application/json","X-Atlas-Revision":String(revision)}}));
       if (path==="site") pruneImages(value);
       apply(value,false);
     }
@@ -133,7 +167,10 @@
     try {
       let blob=await read(path,webp);
       if (!blob) {
-        blob=await download(path,webp);
+        if (bundledPhotos.has(id)) {
+          try { blob=await download("published/"+id+".webp",webp,location.origin+"/"); } catch {}
+        }
+        if (!blob) blob=await download(path,webp);
         if (entry!==images.get(id)) return;
         write(path,new Response(blob));
       }
@@ -170,8 +207,7 @@
     }
   }
   async function pruneImages(live) {
-    const keep=new Set([live.profile?.image]);
-    for (const doc of Object.values(live)) for (const row of doc.entries||[]) keep.add(row.image);
+    const keep=photos(live);
     for (const [id,entry] of images) {
       if (keep.has(id)) continue;
       clearTimeout(entry.timer);
@@ -188,7 +224,7 @@
     } catch {}
   }
 
-  const site=feed("site",sections), journal=feed("posts",posts);
+  const site=feed("site",sections,bundled?.sections), journal=feed("posts",posts,bundled?.posts);
   function refresh() {
     if (document.hidden) return;
     site.refresh();

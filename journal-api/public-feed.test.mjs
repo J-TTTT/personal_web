@@ -9,13 +9,13 @@ const profile = name => ({sections:{profile:{name,brand:"Space",intro:"Hi",label
 const article = {id:"post-1-2-3",title:"Post",period:"2026-12-13",tag:"",detail:"Text"};
 const data = value => new Response(JSON.stringify(value));
 
-function fixture({saved={},origin="https://tangjh-jt.cv",blocked=false,late}={}) {
+function fixture({saved={},bundled,origin="https://tangjh-jt.cv",blocked=false,late}={}) {
   const requests=[], timers=new Map(), handlers={};
   const store=new Map(Object.entries(saved));
   const path=url=>new URL(url).pathname.split("/").pop();
   const bucket={
     async match(url) {
-      if (late) return late;
+      if (late) return typeof late==="function" ? late(path(url)) : late;
       if (store.has(path(url))) return data(store.get(path(url)));
     },
     async put(url,response) {store.set(path(url),await response.json());},
@@ -23,7 +23,7 @@ function fixture({saved={},origin="https://tangjh-jt.cv",blocked=false,late}={})
   };
   const events={addEventListener(type,fn){handlers[type]=fn;}};
   const context={
-    window:{...events},document:{...events,hidden:false,querySelectorAll:()=>[]},
+    window:{...events},document:{...events,hidden:false,querySelectorAll:()=>[],getElementById:()=>({textContent:JSON.stringify(bundled)})},
     location:{origin}, Response,URL,AbortController,
     AtlasContent:{sections:{profile:{kind:""},projects:{kind:"project"}}},
     caches:{open(){if(blocked) throw Error("Storage disabled");return bucket;}},
@@ -100,4 +100,35 @@ test("No sample fallback or cache dependency, no public feed on the private desk
   const desk=fixture({origin:"https://tangjh-field-journal.561809993.workers.dev"});
   assert.equal(desk.app,undefined);
   assert.deepEqual(desk.requests,[]);
+});
+
+test("First paint has public content even without storage and before any request",async()=>{
+  const bundled={revision:8,...profile("Published"),posts:[article]};
+  const f=fixture({bundled,blocked:true});
+  assert.equal(f.app.site.value.profile.name,"Published");
+  assert.equal(f.app.journal.value[0].title,"Post");
+  assert.equal(f.requests.length,0);
+  f.app.refresh();
+  await tick();
+  assert.equal(f.app.site.value.profile.name,"Published");
+  assert.equal(f.app.journal.value[0].detail,"Text");
+  assert.equal(fixture({bundled:{...bundled,drafts:[]}}).app.site.value,null);
+});
+
+test("A stale cache or backend cannot replace a newer publication or resurrect withdrawals",async()=>{
+  const bundled={revision:7,...profile("Build"),posts:[]};
+  const f=fixture({bundled,saved:{site:profile("Old"),posts:{posts:[article]}}});
+  await tick();
+  assert.equal(f.app.site.value.profile.name,"Build");
+  assert.equal(f.app.journal.value.length,0);
+  const live=(doc,n)=>new Response(JSON.stringify(doc),{headers:{"X-Atlas-Revision":String(n)}});
+  const cached=fixture({bundled:{...bundled,posts:[article]},late:key=>key==="posts"?live({posts:[]},9):null});
+  await tick();
+  assert.equal(cached.app.journal.value.length,0);
+  cached.context.respond=()=>live({posts:[article]},8);
+  await cached.app.journal.refresh();
+  assert.equal(cached.app.journal.value.length,0);
+  cached.context.respond=()=>live({posts:[article]},10);
+  await cached.app.journal.refresh();
+  assert.equal(cached.app.journal.value.length,1);
 });

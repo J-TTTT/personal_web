@@ -26,7 +26,7 @@ function fixture() {
     headers:{Cookie:cookie, Origin:source, "Content-Type":"application/json"},
     body:body && JSON.stringify(body)
   }));
-  return {db,send};
+  return {db,send,instance};
 }
 const extract = (res,name) => res.headers.getSetCookie().find(x=>x.startsWith(name+"=")).split(";")[0];
 const flowCookie = res => extract(res,"__Host-journal-flow");
@@ -146,4 +146,54 @@ test("Registration can resume in the same tab after a temporary failure without 
   assert.match((await retry()).headers.get("location"),/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
   assert.equal((await retry()).headers.get("location"),"/api/journal/login");
   assert.equal((await send("setup")).status,401);
+});
+
+test("Build queue ignores drafts, retries errors, follows run status and keeps a newer edit",async t=>{
+  const {db,instance,send}=fixture();
+  t.after(()=>db.close());
+  const {generateKeyPairSync}=await import("node:crypto");
+  const pem=generateKeyPairSync("rsa",{modulusLength:2048}).privateKey.export({type:"pkcs1",format:"pem"});
+  db.prepare("INSERT INTO auth VALUES ('pages',?)").run(JSON.stringify({id:"app",pem}));
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("base64url");
+  db.prepare("INSERT INTO sessions VALUES (?,?)").run(hash,Math.floor(Date.now()/1000)+600);
+  db.exec("UPDATE publication SET enabled=1,completed=1");
+  const cookie="__Host-journal=test";
+  const delays=[];
+  instance.storage.setAlarm=async time=>delays.push(time-Date.now());
+  let action="fail",dispatches=0;
+  t.mock.method(globalThis,"fetch",async url=>{
+    if (url.endsWith("/installation")) return Response.json({
+      id:12,account:{id:98725770},repository_selection:"selected",permissions:{actions:"write"}
+    });
+    if (url.endsWith("/access_tokens")) return Response.json({token:"temp"});
+    if (url.endsWith("/runs/234")) return Response.json({status:"completed",conclusion:action});
+    assert.ok(url.endsWith("/workflows/pages.yml/dispatches"));
+    dispatches++;
+    if (action==="fail") return new Response(null,{status:503});
+    if (action==="edit") await send("withdraw",cookie,{revision:2,id:note.id});
+    return Response.json({workflow_run_id:234});
+  });
+  await send("draft",cookie,{revision:0,item:note});
+  assert.equal(delays.length,0);
+  await send("publish",cookie,{revision:1,item:note});
+  assert.equal(delays.length,1);
+  await instance.alarm();
+  assert.equal(instance.publication().attempt,1);
+  assert.ok(delays.at(-1)>28000);
+  action="edit";
+  await instance.alarm();
+  assert.equal(instance.publication().run,0);
+  assert.equal(instance.publication().revision,3);
+  assert.deepEqual((await (await send("snapshot")).json()).posts,[]);
+  action="failure";
+  await instance.alarm();
+  assert.equal(instance.publication().run,234);
+  await instance.alarm();
+  assert.equal(instance.publication().run,0);
+  action="success";
+  await instance.alarm();
+  await instance.alarm();
+  assert.equal(instance.publication().completed,3);
+  await instance.alarm();
+  assert.equal(dispatches,4);
 });

@@ -1,3 +1,4 @@
+import { pagesClient } from "./pages.mjs";
 // The public site stays on Pages. Only /api/journal/* runs here.
 const ORIGIN = 'https://tangjh-field-journal.561809993.workers.dev';
 const WEBSITE = 'https://tangjh-jt.cv';
@@ -52,7 +53,7 @@ async function github(url,options={}) {
     err.throttled = result.status === 429 || result.headers.get('x-ratelimit-remaining') === '0';
     throw err;
   }
-  return result.json();
+  return result.status===204 ? null : result.json();
 }
 
 // A failed exchange must not strand the owner on the public reader page.
@@ -117,6 +118,35 @@ async function checkCallback(request,url,step) {
   if (!/^[\w-]{43}$/.test(verifier) || !code || code.length>512 ||
       url.searchParams.get('state') !== await digest(step+':'+verifier)) return null;
   return {code,verifier};
+}
+
+const RETURN_PAGES = '__Host-journal-pages';
+const pagesURL = ORIGIN+PREFIX+'pages-setup';
+function pagesScreen(title,body,flow) {
+  const nonce=random();
+  const headers={...security,"Content-Type":"text/html; charset=utf-8",
+    "Content-Security-Policy":security["Content-Security-Policy"]+"; style-src 'nonce-"+nonce+"'"};
+  if (flow) headers["Set-Cookie"]=cookie(FLOW,flow,3600);
+  return new Response(`<!doctype html><html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>星图手记 · 自动发布</title>
+<style nonce="${nonce}">body{background:radial-gradient(ellipse at top right,#10304c,transparent 70%) #040c1b;color:#e3eefb;font:16px/1.85 system-ui,sans-serif;max-width:38rem;margin:14vh auto;padding:2rem;border-top:2px solid #7aeaff}a,small{color:#87e7ff}button{background:#87e7ff;color:#04162a;font:inherit;font-weight:bold;padding:.5em 1.2em;border:0;cursor:pointer}h1{font-size:1.65rem}</style>
+<small>ATLAS　/　GITHUB PAGES</small><h1>${title}</h1>${body}
+<p><a href="${deskPath}">返回站长后台</a></p></html>`,{headers});
+}
+async function pagesForm() {
+  const verifier=random();
+  const state=await digest("pages-registered:"+verifier);
+  const manifest={
+    name:"Tangjh Pages "+random().replace(/\W|_/g,"").slice(0,8),url:WEBSITE,public:false,
+    description:"通知 personal_web 重新生成公开页面。只安装到该仓库。",
+    redirect_url:ORIGIN+PREFIX+"pages-registered",setup_url:ORIGIN+PREFIX+"pages-installed",
+    hook_attributes:{url:ORIGIN+PREFIX+"events",active:false},
+    default_permissions:{actions:"write"},default_events:[]
+  };
+  return pagesScreen("连接自动发布",`<p>用 J-TTTT 创建一个私有应用。安装时请选 <strong>Only select repositories</strong>，只勾选 <strong>J-TTTT/personal_web</strong>，然后点 Install。</p>
+<p>只请求 Actions 写入权限和 GitHub 必需的元数据读取权限。无需复制密钥。保存草稿不会通知 GitHub。</p>
+<form method="post" action="https://github.com/settings/apps/new?state=${state}">
+<input type="hidden" name="manifest" value='${JSON.stringify(manifest)}'><button>前往 GitHub 创建发布应用</button></form>`,verifier);
 }
 
 const validID = id => typeof id === 'string' && /^post-\d{1,10}-\d{1,10}-\d{1,10}$/.test(id);
@@ -198,7 +228,11 @@ function normalizeSection(key,raw,publishing,existing) {
   if (!valid || new TextEncoder().encode(JSON.stringify(doc)).length > 600000) return null;
   return {doc,images};
 }
-function publicResponse(response) {
+function publicResponse(response,revision) {
+  if (revision) {
+    response.headers.set("X-Atlas-Revision",String(revision));
+    response.headers.set("Access-Control-Expose-Headers","X-Atlas-Revision");
+  }
   response.headers.set("Access-Control-Allow-Origin",WEBSITE);
   response.headers.set("Cross-Origin-Resource-Policy","cross-origin");
   response.headers.set("Cache-Control","no-store");
@@ -220,6 +254,9 @@ export class JournalStore {
       CREATE TABLE IF NOT EXISTS site_sections (name TEXT PRIMARY KEY, revision INTEGER NOT NULL, live TEXT, draft TEXT);
       CREATE TABLE IF NOT EXISTS site_images (id TEXT PRIMARY KEY, section TEXT NOT NULL, body TEXT NOT NULL, public INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS publication (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL,
+        completed INTEGER NOT NULL, enabled INTEGER NOT NULL, attempt INTEGER NOT NULL, run INTEGER NOT NULL);
+      INSERT OR IGNORE INTO publication VALUES(1,1,0,0,0,0);
       INSERT OR IGNORE INTO meta VALUES(1,0);
     `);
   }
@@ -255,8 +292,85 @@ export class JournalStore {
       const previous = await digest(readCookie(req,SESSION));
       this.db.exec('DELETE FROM sessions WHERE expires<=? OR hash=?',now(),previous);
       this.db.exec('INSERT INTO sessions VALUES(?,?)',hash,now()+lifetime);
+      if (readCookie(req,RETURN_PAGES)==='1') {
+        return redirect(pagesURL,cookie(FLOW,'',0),cookie(RETURN_PAGES,'',0),cookie(SESSION,value,lifetime));
+      }
       return finish('',cookie(SESSION,value,lifetime));
     } catch (err) { return authFailure(step,err); }
+  }
+  publication() { return this.first("SELECT * FROM publication WHERE id=1"); }
+  pagesApp() {
+    const app=this.first("SELECT v FROM auth WHERE k='pages'");
+    return app && JSON.parse(app.v);
+  }
+  async connectPages(op,request,url) {
+    let app=this.pagesApp();
+    if (!app && op!=="pages-registered") return pagesForm();
+    if (!app) {
+      const flow=await checkCallback(request,url,op);
+      if (!flow) return pagesScreen("验证已过期",'<a href="'+pagesURL+'">重新连接</a>');
+      try {
+        const result=await github('https://api.github.com/app-manifests/'+encodeURIComponent(flow.code)+'/conversions',{
+          method:'POST',body:'',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10'}
+        });
+        if (result.owner?.id!==OWNER || !result.client_id || !result.pem ||
+            !/^[a-z0-9-]+$/i.test(result.slug) || result.permissions?.actions!=="write" ||
+            Object.keys(result.permissions).some(k=>!["actions","metadata"].includes(k))) {
+          return pagesScreen("请核对发布应用","<p>请使用 J-TTTT 和本站提供的权限设置。</p>");
+        }
+        const client={id:result.client_id,pem:result.pem,slug:result.slug};
+        this.db.exec("INSERT OR IGNORE INTO auth VALUES('pages',?)",JSON.stringify(client));
+        app=this.pagesApp();
+      } catch {
+        return pagesScreen("暂时未能连接 GitHub","<p>请在本页刷新重试。无需再创建应用，请勿分享本页地址。</p>");
+      }
+    }
+    const install="https://github.com/apps/"+app.slug+"/installations/new";
+    if (op==="pages-registered") return redirect(install,cookie(FLOW,'',0));
+    try {
+      // Ignore installation_id in the redirect. Discover it through GitHub
+      // using the signed app identity and the fixed repository instead.
+      await pagesClient(app,OWNER,github);
+    } catch {
+      return pagesScreen("请确认安装范围",`<p>请选 Only select repositories，只勾选 J-TTTT/personal_web。已安装时请稍后重试。</p>
+<a href="${install}">打开 GitHub 安装设置</a>　<a href="${pagesURL}">再次检查</a>`);
+    }
+    const state=this.publication();
+    if (!state.enabled || state.attempt>=6) {
+      this.db.exec("UPDATE publication SET enabled=1, attempt=0 WHERE id=1");
+      await this.storage.setAlarm(Date.now()+1000);
+    }
+    return pagesScreen("自动发布已连接",`<p>发布或撤下内容后会自动更新网站。网页生成期间，访客可以先看上次发布的版本。</p>
+<a href="https://github.com/J-TTTT/personal_web/actions/workflows/pages.yml">查看网站构建进度</a>`);
+  }
+  async alarm() {
+    const {revision,completed,enabled,attempt,run}=this.publication();
+    if (!enabled || completed>=revision || attempt>=6) return;
+    const schedule=delay=>this.storage.setAlarm(Date.now()+delay);
+    let next=run,done=false,failed=false;
+    try {
+      const client=await pagesClient(this.pagesApp(),OWNER,github);
+      if (run) {
+        const status=await client.status(run);
+        if (status.status==="completed") {
+          done=status.conclusion==="success";
+          failed=!done;
+          next=0;
+        }
+      } else {
+        const result=await client.dispatch();
+        next=result?.workflow_run_id || 0;
+        done=!next; // Older GitHub versions acknowledge dispatch with HTTP 204.
+      }
+    } catch (err) {
+      if (run && err.status===404) next=0;
+      failed=true;
+    }
+    // An edit could have arrived while GitHub was answering.
+    if (revision!==this.publication().revision) return schedule(2500);
+    this.db.exec("UPDATE publication SET completed=?, run=?, attempt=? WHERE id=1",
+      done ? revision : completed,next,failed ? attempt+1 : attempt);
+    if (!done && (!failed || attempt<5)) await schedule(failed ? 30000*3**attempt : 60000);
   }
   posts() {
     return this.db.exec('SELECT body FROM posts ORDER BY rowid DESC').toArray().map(x=>JSON.parse(x.body));
@@ -343,8 +457,12 @@ export class JournalStore {
     if (url.origin !== ORIGIN || !url.pathname.startsWith(PREFIX)) return fail('missing',404);
     const op = url.pathname.slice(PREFIX.length);
     const get = request.method==='GET';
-    if (get && op==='posts') return publicResponse(json({posts:this.posts()}));
-    if (get && op==='site') return publicResponse(json({sections:this.publishedSite()}));
+    if (get && ["site","posts","snapshot"].includes(op)) {
+      const {revision}=this.publication();
+      if (op==="posts") return publicResponse(json({posts:this.posts()}),revision);
+      if (op==="site") return publicResponse(json({sections:this.publishedSite()}),revision);
+      return publicResponse(json({revision,sections:this.publishedSite(),posts:this.posts()}),revision);
+    }
 
     if (get && op==='setup' && !this.client()) return startAuth(null);
     if (get && (op==='registered' || op==='callback')) return this.authorize(request,url,op);
@@ -368,7 +486,11 @@ export class JournalStore {
     if (get && op==='desk') return auth ? json({owner:true}) : redirect(PREFIX+'login');
     if (get && op==='me') return json(auth ? this.privateDesk(auth.expires) : {owner:false});
     if (get && op.startsWith("image/") && photoKey(op.slice(6))) return this.image(op.slice(6),auth);
+    if (get && !auth && op==="pages-setup") return redirect(PREFIX+"login",cookie(RETURN_PAGES,"1",600));
     if (!auth) return fail('unauthorized',401);
+    if (get && ["pages-setup","pages-registered","pages-installed"].includes(op)) {
+      return this.connectPages(op,request,url);
+    }
     if (get && op==='manage') {
       const key=url.searchParams.get("key");
       if (!sections.has(key)) return fail("invalid",400);
@@ -382,7 +504,18 @@ export class JournalStore {
     let data;
     try { data=JSON.parse(body); } catch { return fail('invalid',400); }
     // Recheck after reading the body. Save, publish and revision bumps are atomic.
-    return this.storage.transactionSync(()=>active() ? this.change(op,data) : fail('unauthorized',401));
+    let notify=false;
+    const response=this.storage.transactionSync(()=>{
+      if (!active()) return fail('unauthorized',401);
+      const result=this.change(op,data);
+      if (result.ok && ["publish","withdraw","section-publish"].includes(op)) {
+        this.db.exec("UPDATE publication SET revision=revision+1, attempt=0, run=0 WHERE id=1");
+        notify=this.publication().enabled;
+      }
+      return result;
+    });
+    if (notify) await this.storage.setAlarm(Date.now()+2500);
+    return response;
   }
 }
 
