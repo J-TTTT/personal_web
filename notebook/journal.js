@@ -82,7 +82,9 @@ window.createJournal = function createJournal(options) {
     }
     return result;
   }
-  const base = "/api/journal/";
+  const service = "https://tangjh-field-journal.561809993.workers.dev";
+  const onDesk = location.origin===service;
+  const base = (onDesk ? "" : service)+"/api/journal/";
   const live = "https://tangjh-jt.cv";
   const locationURL = new URL(location.href);
   const authMessage = locationURL.searchParams.get("journalAuth");
@@ -126,10 +128,10 @@ window.createJournal = function createJournal(options) {
     if (busy || editor || dialog.open) return;
     const turn=++epoch;
     try {
-      const [feed,desk]=await Promise.all([api("posts"),isJournal()?api("me"):null]);
+      const [feed,desk]=await Promise.all([api("posts"),onDesk && isJournal()?api("me"):null]);
       if (turn!==epoch || busy || dialog.open) return;
       const previous=JSON.stringify([shelf,owner,offline,ready]);
-      if (desk?.owner) {
+      if (desk?.owner && onDesk) {
         owner=true;
         synced=true;
         revision=desk.revision;
@@ -173,8 +175,8 @@ window.createJournal = function createJournal(options) {
   const marker=()=>`<small>${t("public")}</small>`;
   function actions() {
     const all=`<button type="button" data-jump="entries">${t("list")} <span aria-hidden="true">↓</span></button>`;
-    if (offline && location.origin!==live) return button("visit");
-    if (!owner) return all+(offline ? button("retry") : `<button type="button" class="sign-in" data-journal="login">
+    if (offline && !onDesk && location.origin!==live) return button("visit");
+    if (!owner) return all+(offline ? button("retry") : "")+(`<button type="button" class="sign-in" data-journal="login">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>${t("login")}</button>`);
     return `<button type="button" data-journal="write"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM14 6l4 4"/></svg>${t("write")}</button>
       <button type="button" data-journal="drafts">${t("drafts")} <b data-count>${shelf.drafts.length}</b></button>${all}`;
@@ -186,7 +188,7 @@ window.createJournal = function createJournal(options) {
     const tools = owner ? `<div class="journal-tools"><span class="desk-owner">J-TTTT</span>
       ${hasLegacy()?button("old"):""}${button("backup")}${button("import")}${button("logout")}
       <input type="file" id="journal-file" hidden accept=".json,application/json"></div>`:"";
-    const info=offline ? (location.origin===live?"offline":"localInfo") : notice;
+    const info=offline ? (location.origin===live || onDesk?"offline":"localInfo") : notice;
     return `<section class="archive"><header><h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">01</span>${t("list")}</h2>
       ${tools}</header>
       ${info?`<p role="status" class="desk-state">${t(info)}</p>`:""}
@@ -411,10 +413,10 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
   };
   async function act(op,id,control) {
     if (op==="visit") {location.assign(live+"/#journal");return;}
-    if (op==="login") {location.assign(base+"login");return;}
+    if (op==="login") {location.assign(service+"/api/journal/login");return;}
     if (op==="retry") {await sync();return;}
     if (op==="copy") {
-      const url=location.origin+location.pathname+route(id);
+      const url=live+"/"+route(id);
       try {await navigator.clipboard.writeText(url);control.textContent=t("copied");}
       catch {prompt(t("copy"),url);}
       return;
@@ -444,6 +446,7 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
         lock();
         channel?.postMessage("logout");
         refreshUI();
+        if (onDesk) location.replace(live+"/#journal");
       } else if (op==="old" && confirm(t("oldConfirm"))) {
         await importDrafts(localStorage.getItem(key));
       } else if (op==="drop" && confirm(t("confirm")) && await change("drop",{id})) {

@@ -1,5 +1,7 @@
 // The public site stays on Pages. Only /api/journal/* runs here.
-const ORIGIN = 'https://tangjh-jt.cv';
+const ORIGIN = 'https://tangjh-field-journal.561809993.workers.dev';
+const WEBSITE = 'https://tangjh-jt.cv';
+const deskPath = '/api/journal/desk#journal';
 const PREFIX = '/api/journal/';
 const OWNER = 98725770; // J-TTTT, checked against the authenticated GitHub user.
 const SESSION = '__Host-journal';
@@ -32,7 +34,7 @@ function redirect(location,...cookies) {
   return new Response(null,{status:303,headers});
 }
 function finish(reason,...cookies) {
-  const url = new URL('/#journal',ORIGIN);
+  const url = new URL(reason ? '/#journal' : deskPath,reason ? WEBSITE : ORIGIN);
   if (reason) url.searchParams.set('journalAuth',reason);
   return redirect(url.href,cookie(FLOW,'',0),...cookies);
 }
@@ -55,7 +57,7 @@ async function startAuth(client) {
   const flowCookie = cookie(FLOW,verifier,600);
   if (!client) {
     const manifest = {
-      name:'Tangjh Field Journal '+random().slice(0,6), url:ORIGIN,
+      name:'Tangjh Field Journal '+random().slice(0,6), url:WEBSITE,
       description:'仅用于星际日志的站长登录。', public:false,
       redirect_url:appURL,callback_urls:[callbackURL],hook_attributes:{active:false},
       default_permissions:{},default_events:[]
@@ -65,7 +67,7 @@ async function startAuth(client) {
 <p>仅限网站所有者 J-TTTT 首次设置。请用该账号创建私有登录应用，无需授予仓库读写权限。</p>
 <form method="post" action="https://github.com/settings/apps/new?state=${state}">
 <input type="hidden" name="manifest" value='${JSON.stringify(manifest)}'><button>前往 GitHub 创建登录应用</button></form>
-<p><a href="/#journal">返回星际日志</a></p></html>`;
+<p><a href="https://tangjh-jt.cv/#journal">返回星际日志</a></p></html>`;
     return new Response(form,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Set-Cookie':flowCookie}});
   }
   const url = new URL('https://github.com/login/oauth/authorize');
@@ -181,11 +183,14 @@ export class JournalStore {
     if (url.origin !== ORIGIN || !url.pathname.startsWith(PREFIX)) return fail('missing',404);
     const op = url.pathname.slice(PREFIX.length);
     const get = request.method==='GET';
-    if (get && op==='posts') return json({posts:this.posts()});
-    if (get && op==='login') {
-      if (!this.client()) return finish('setup');
-      return startAuth(this.client());
+    if (get && op==='posts') {
+      const response=json({posts:this.posts()});
+      response.headers.set('Access-Control-Allow-Origin', WEBSITE);
+      response.headers.set('Cross-Origin-Resource-Policy','cross-origin');
+      response.headers.set('Cache-Control','no-store');
+      return response;
     }
+
     if (get && op==='setup' && !this.client()) return startAuth(null);
     if (get && (op==='registered' || op==='callback')) return this.authorize(request,url,op);
     if (!get && (request.method!=='POST' || request.headers.get('Origin')!==ORIGIN ||
@@ -200,6 +205,12 @@ export class JournalStore {
       return response;
     }
     const auth = active();
+    if (get && op==='login') {
+      if (auth) return redirect(deskPath);
+      if (!this.client()) return redirect(PREFIX+'setup');
+      return startAuth(this.client());
+    }
+    if (get && op==='desk') return auth ? json({owner:true}) : redirect(PREFIX+'login');
     if (get && op==='me') return json(auth ? this.privateDesk(auth.expires) : {owner:false});
     if (!auth) return fail('unauthorized',401);
     if (get) return fail('missing',404);
@@ -213,11 +224,17 @@ export class JournalStore {
   }
 }
 
-export default {
-  async fetch(request,env) {
+export function gateway(deskHTML) {
+  return {async fetch(request,env) {
     try {
       const id = env.JOURNAL.idFromName('personal-site');
-      return await env.JOURNAL.get(id).fetch(request);
+      const response=await env.JOURNAL.get(id).fetch(request);
+      if (new URL(request.url).pathname!==PREFIX+'desk' || !response.ok || request.method!=='GET') return response;
+      const nonce=random();
+      return new Response(deskHTML.replaceAll('__NONCE__',nonce),{headers:{
+        ...security,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; img-src https://tangjh-jt.cv; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'"
+      }});
     } catch { return fail('unavailable',503); }
-  }
-};
+  }};
+}

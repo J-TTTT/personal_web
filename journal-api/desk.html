@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星际日志 · 写作台</title>
+<style nonce="__NONCE__">
+:root{color-scheme:dark;--text:#eef6ff;--accent:#87e7ff;--line:#86bbe43d;--muted:#a4bbd5;--sans:"Segoe UI","Microsoft YaHei",sans-serif;--font-display:var(--sans);--font-mono:Consolas,monospace;--star-field:url("https://tangjh-jt.cv/art/sky.webp")}
+*{box-sizing:border-box}body{margin:0;padding:0 5vw 6vh;font:16px/1.65 var(--sans);background:#040917;color:var(--text)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(95deg,#031024dc,#04101aa6),var(--star-field) center/cover}
+main,nav{max-width:1060px;margin:auto}
+nav,.sector-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:5vh}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:.04em}
+a,button{color:inherit;text-decoration:none}
+nav a:hover{color:var(--accent)}
+button,input,textarea{font:inherit}
+button{cursor:pointer;background:transparent;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:disabled{cursor:wait}
+[hidden]{display:none!important}
+svg{stroke:currentColor;fill:none;stroke-width:1.6}
+.sector-actions{margin:20px 0 36px}
+.sector-actions button{padding:9px 18px;border:1px solid var(--line);background:#061226;display:inline-flex;align-items:center;gap:8px}
+.sector-actions button:first-child,.sector-actions button:hover{border-color:var(--accent);color:var(--accent);background:#103045}
+.index-tag,.reading-strip,.desk-code{color:var(--accent);font:14px var(--font-mono);letter-spacing:.09em}
+.index-tag{margin-inline-end:1em}
+.reading-sheet{border:1px solid var(--line);background:#061226f5}
+.reading-strip{display:flex;justify-content:space-between;border-top:2px solid var(--accent);padding:18px}
+.reading-body{padding:clamp(16px,4vw,50px)}
+.reading-head{padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.reading-head h1{font-size:clamp(1.4rem,4vw,2.3rem);margin-block:10px 18px}
+#entries{scroll-margin-top:18px}
+/* journal styles */
+</style></head>
+<body>
+<nav><a href="#journal">✧　星际日志　/　写作台</a><a href="https://tangjh-jt.cv/#journal" target="_blank" rel="noopener noreferrer">查看公开页面 ↗</a></nav>
+<main id="desk" aria-live="polite"><p>正在验证站长身份…</p></main>
+<dialog id="journal-editor" aria-labelledby="editor-title"></dialog>
+<script nonce="__NONCE__">
+/* journal module */
+const root=document.getElementById("desk");
+const desk=window.createJournal({
+  language:()=>0,published:[],
+  esc:value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]),
+  onChange(hash){if(location.hash===hash) draw();else location.hash=hash;},
+  onRefresh:draw
+});
+function draw(){
+  const post=desk.entries().find(e=>location.hash==="#journal/"+encodeURIComponent(e.id));
+  root.innerHTML=post?desk.article(post):'<p class="desk-code">07　/　FIELD JOURNAL</p><h1>星际日志</h1><div class="sector-actions">'+desk.actions()+'</div>'+desk.archive();
+}
+window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0);});
+document.addEventListener("click",event=>{
+  if(event.target.closest("[data-jump]"))document.getElementById("entries")?.scrollIntoView();
+});
+desk.sync();
+</script></body></html>

@@ -10,7 +10,9 @@ test("Journal hides owner controls, never renders drafts in public entries and l
   const dialog={open:false,addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},replaceChildren(){this.innerHTML="";}};
   let owner=false;
   let readLocal=false;
-  const location=new URL("https://tangjh-jt.cv/#journal");
+  const location=new URL("https://tangjh-field-journal.561809993.workers.dev/api/journal/desk#journal");
+  let exitURL;
+  location.replace=url=>{exitURL=url;};
   const context={
     document:{getElementById:()=>dialog,querySelector:()=>null,addEventListener:(name,fn)=>listeners[name]=fn},
     window:{addEventListener(){}},localStorage:{ getItem(){readLocal=true;return null;} },
@@ -45,5 +47,6 @@ test("Journal hides owner controls, never renders drafts in public entries and l
   click("logout");
   await new Promise(setImmediate);
   assert.equal(owner,false);
+  assert.equal(exitURL,"https://tangjh-jt.cv/#journal");
   assert.doesNotMatch(page(),/编辑|草稿箱|写日志|secret draft/);
 });

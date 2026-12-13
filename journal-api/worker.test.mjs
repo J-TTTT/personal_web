@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { JournalStore } from "./worker.mjs";
 
-const origin = "https://tangjh-jt.cv";
+const origin = "https://tangjh-field-journal.561809993.workers.dev";
 const path = origin+"/api/journal/";
 const note = {id:"post-1-2-3",title:"观测",tag:"星轨",detail:"草稿",period:"2026-12-13"};
 function fixture() {
@@ -73,6 +73,10 @@ test("Private GitHub app registration, owner-only login and editorial lifecycle"
   const ok=await login(await send("login"));
   const owner=extract(ok,"__Host-journal");
   assert.match(ok.headers.get("set-cookie"),/Secure; HttpOnly; SameSite=Lax/);
+  await status("desk",303);
+  await status("desk",200,owner);
+  assert.equal((await send("posts")).headers.get("access-control-allow-origin"),"https://tangjh-jt.cv");
+  assert.equal((await send("me",owner)).headers.has("access-control-allow-origin"),false);
   const me=async()=> (await (await send("me",owner)).json());
   for(const op of ["draft","publish","withdraw","drop","import"]) await status(op,401,"__Host-journal=forged",{revision:0,item:note});
   await status("publish",403,owner,{revision:0,item:note},"https://other.example");

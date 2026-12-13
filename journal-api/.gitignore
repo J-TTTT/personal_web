@@ -1,4 +1,5 @@
 .wrangler/
+desk.generated.mjs
 .dev.vars*
 .env*
 node_modules/
