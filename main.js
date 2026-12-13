@@ -78,6 +78,10 @@
   const sectionName = id => t(id === browsePortal.id ? browsePortal.key : sectorById.get(id).key);
   const journal = createJournal({
     esc, language: () => index(lang), published: catalog.entries.filter(e => e.kind === "post"),
+    onRefresh() {
+      homeOverview();
+      if (parse().id === "journal") render({language:true});
+    },
     onChange(hash) {
       homeOverview();
       chosenPlace.delete("journal");
@@ -444,7 +448,7 @@
   const navigationType = performance.getEntriesByType("navigation")[0]?.type;
   const resumed = navigationType === "reload" ||
     (navigationType === "navigate" && history.state?.atlasVisit?.hash === location.hash);
-  if (location.hash && resumed && !parse().entry) {
+  if (location.hash && resumed && !/^#journal\/[^/?]+/.test(location.hash) && !parse().entry) {
     pageUrl.hash = "";
     history.replaceState(history.state, "", pageUrl.href);
   }
@@ -608,4 +612,5 @@
   });
   chrome();
   render();
+  journal.sync();
 })();

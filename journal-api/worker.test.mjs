@@ -1,0 +1,108 @@
+// Run with Node 24: node --test journal-api/worker.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { JournalStore } from "./worker.mjs";
+
+const origin = "https://tangjh-jt.cv";
+const path = origin+"/api/journal/";
+const note = {id:"post-1-2-3",title:"观测",tag:"星轨",detail:"草稿",period:"2026-12-13"};
+function fixture() {
+  const db = new DatabaseSync(":memory:");
+  const instance = new JournalStore({storage:{
+    sql:{exec(query,...args) {
+      if (query.trim().startsWith('CREATE TABLE')) return db.exec(query);
+      const rows=db.prepare(query).all(...args);
+      return {toArray:()=>rows};
+    }},
+    transactionSync(cb) {
+      db.exec("BEGIN");
+      try { const result=cb(); db.exec("COMMIT"); return result; }
+      catch(error) { db.exec("ROLLBACK"); throw error; }
+    }
+  }});
+  const send = (op,cookie="",body,source=origin) => instance.fetch(new Request(path+op,{
+    method:body ? "POST" : "GET",
+    headers:{Cookie:cookie, Origin:source, "Content-Type":"application/json"},
+    body:body && JSON.stringify(body)
+  }));
+  return {db,send};
+}
+const extract = (res,name) => res.headers.getSetCookie().find(x=>x.startsWith(name+"=")).split(";")[0];
+const flowCookie = res => extract(res,"__Host-journal-flow");
+
+test("Private GitHub app registration, owner-only login and editorial lifecycle",async t=>{
+  const {db,send}=fixture();
+  t.after(()=>db.close());
+  let who=19;
+  const github=t.mock.method(globalThis,"fetch",async (url,options)=>{
+    if(url.startsWith("https://api.github.com/app-manifests/"))return Response.json({owner:{id:who},client_id:"app-id",client_secret:"private"});
+    if(url==="https://github.com/login/oauth/access_token"){
+      assert.equal(options.body.get("client_secret"),"private");
+      assert.equal(options.body.get("code_verifier").length,43);
+      return Response.json({access_token:"test-only"});
+    }
+    assert.equal(url,"https://api.github.com/user");
+    assert.equal(options.headers.Authorization,"Bearer test-only");
+    return Response.json({id:who,login:"J-TTTT"});
+  });
+  const install=async()=>{
+    const start=await send("setup");
+    const state=(await start.text()).match(/apps\/new\?state=([\w-]+)/)[1];
+    return send("registered?state="+state+"&code=setup",flowCookie(start));
+  };
+  const login=async start=>{
+    const auth=new URL(start.headers.get("Location"));
+    assert.equal(auth.searchParams.get("code_challenge_method"),"S256");
+    const state=auth.searchParams.get("state");
+    return send("callback?state="+state+"&code=login",flowCookie(start));
+  };
+  const status=async(op,code,cookie="",body,source)=>assert.equal((await send(op,cookie,body,source)).status,code,op);
+  const publicPosts=async()=> (await (await send("posts")).json()).posts;
+  assert.match((await install()).headers.get("location"),/denied/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM auth").get().n,0);
+  who=98725770;
+  const first=await install();
+  assert.doesNotMatch(first.headers.get("location"),/private/);
+  assert.match((await send("callback?code=wrong&state=wrong",flowCookie(first))).headers.get("location"),/cancelled/);
+  assert.equal(github.mock.callCount(),2);
+  who=19;
+  assert.match((await login(first)).headers.get("location"),/denied/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sessions").get().n,0);
+  who=98725770;
+  const ok=await login(await send("login"));
+  const owner=extract(ok,"__Host-journal");
+  assert.match(ok.headers.get("set-cookie"),/Secure; HttpOnly; SameSite=Lax/);
+  const me=async()=> (await (await send("me",owner)).json());
+  for(const op of ["draft","publish","withdraw","drop","import"]) await status(op,401,"__Host-journal=forged",{revision:0,item:note});
+  await status("publish",403,owner,{revision:0,item:note},"https://other.example");
+  await status("draft",200,owner,{revision:0,item:note});
+  assert.deepEqual((await me()).drafts,[note]);
+  assert.deepEqual(await publicPosts(),[]);
+  const guest=await send("me");
+  assert.match(guest.headers.get("cache-control"),/no-store/);
+  assert.deepEqual(await guest.json(),{owner:false});
+  await status("publish",409,owner,{revision:0,item:note});
+  await status("publish",400,owner,{revision:1,item:{...note,title:""}});
+  const live={...note,detail:"公开内容"};
+  await status("publish",200,owner,{revision:1,item:{...live,draft:"secret"}});
+  assert.deepEqual(await publicPosts(),[live]);
+  assert.deepEqual((await me()).drafts,[]);
+  await status("draft",200,owner,{revision:2,item:note});
+  assert.deepEqual(await publicPosts(),[live]);
+  await status("publish",200,owner,{revision:3,item:note});
+  assert.deepEqual(await publicPosts(),[note]);
+  await status("withdraw",200,owner,{revision:4,id:note.id});
+  assert.deepEqual(await publicPosts(),[]);
+  assert.deepEqual((await me()).drafts,[note]);
+  await status("drop",200,owner,{revision:5,id:note.id});
+  await status("import",200,owner,{revision:6,items:[note]});
+  assert.deepEqual(await publicPosts(),[]);
+  await status("logout",200,owner,{});
+  assert.deepEqual(await me(),{owner:false});
+  await status("draft",401,owner,{revision:7,item:note});
+  const another=extract(await login(await send('login')),"__Host-journal");
+  assert.deepEqual((await (await send("me",another)).json()).drafts,[note]);
+  db.exec("UPDATE sessions SET expires=0");
+  await status("publish",401,another,{revision:7,item:note});
+});

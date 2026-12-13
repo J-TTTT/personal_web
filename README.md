@@ -1,12 +1,12 @@
 # 星图手记 · 个人研究主页
 
-双击 `index.html` 即可浏览。页面、字体回退、图片和点云示例都可以在离线状态下使用。若要在本机通过 HTTP 预览，可以在本目录运行 `python -m http.server 8080 --bind 127.0.0.1`。
+双击 `index.html` 即可浏览。星图、图片和点云示例可以离线浏览。登录、跨设备草稿和公开日志需要访问正式域名下的后台。若要在本机通过 HTTP 预览，可以在本目录运行 `python -m http.server 8080 --bind 127.0.0.1`。
 
 ## 在 GitHub 上更新
 
 网站通过 GitHub Pages 从 `main` 分支根目录发布，域名为 [tangjh-jt.cv](https://tangjh-jt.cv/)。
 
-打开 [notebook/content.js](notebook/content.js) 编辑资料。可以在 `...NotebookSample.content` 后添加 `profile: { ...NotebookSample.content.profile, name: "你的姓名", intro: "首页简介", bio: "关于我正文" },`，并按需填写 `role`、`location`、`email`。七个板块的内容在同一文件的 `entries` 数组中维护。提交到 `main` 后，GitHub Pages 会重新发布。
+打开 [notebook/content.js](notebook/content.js) 编辑资料。可以在 `...NotebookSample.content` 后添加 `profile: { ...NotebookSample.content.profile, name: "你的姓名", intro: "首页简介", bio: "关于我正文" },`，并按需填写 `role`、`location`、`email`。个人资料和原有六个板块在同一文件的 `entries` 数组中维护。星际日志由单独的登录后台管理。提交到 `main` 后，GitHub Pages 会重新发布。
 
 ## 浏览
 
@@ -21,12 +21,20 @@
 
 ## 星际日志
 
-进入 `#journal`，点「写日志」。标题、日期和正文必填，标签选填。输入时会自动存草稿，关闭写作窗口也会保留草稿。再次进入「草稿箱」可以续写或删除。点「保存日志」后，文章按日期排列，同时出现在星球轨道、地图和首页概览。编辑现有文章时，草稿与原文分开保存，直到再次保存日志。删除文章会一并删除它的草稿。
+[公开日志](https://tangjh-jt.cv/#journal) 的文章、轨道和地图只列出已经公开的内容。站长点「站长登录」后通过 GitHub 授权，服务端按 GitHub 数字 ID `98725770` 核对身份。其他账号没有写入或读取草稿的权限。
 
-- 浏览器在当前站点地址下保存本地日志和草稿。使用同一浏览器和相同地址访问，注意端口、文件及 HTTP 地址之间的数据互不通用。清除站点数据前，请在「全部日志」旁导出 JSON 备份。导入备份会合并记录，跳过重复内容。备份包括草稿，请妥善保管。
-- 打开一篇日志，点击「导出分享页」可得到独立的 HTML 文件，其他人打开就能阅读。地址栏中的本地日志链接仅在保存了这篇文章的浏览器中有效。
-- 如果想把文章随静态站点一起发布，在 `notebook/content.js` 的 `entries` 里添加 `kind: "post"` 的条目，填写唯一的 `id`、`title`、`period`（YYYY-MM-DD）、`detail` 和可选的 `tag`。这些文章通过源文件维护。
-- 没有正式文章时，显示三篇带「示例」标识的文章。示例不会打包进备份。
+- 站长写作时自动保存到私密草稿箱，也可以手动保存。登录同一账号的另一台设备可以续写。遇到冲突时先复制未保存的修改，再刷新查看另一台设备的新版本。
+- 点击「公开发布」并确认后，所有访客即可阅读。修改文章时访客继续看到上一版，直到站长「发布更新」。撤回会将文章移出公开列表并保留草稿。已经被人下载或复制的内容无法远程收回。
+- 旧版本在浏览器里保存的内容不会自动上传。登录后点「导入本机旧稿」可以将同一站点的旧版内容复制到私密草稿箱，保留原件。也可导入旧版 JSON 备份，所有导入内容均需手动发布。备份包含私密内容，不能放入公开仓库。
+- 日志数据保存在 Cloudflare Durable Object 的 SQLite 存储中。站长登录使用限时 HttpOnly Cookie，退出时服务端撤销会话。GitHub Pages 只发布静态文件，不持有登录应用的密钥或私密草稿。
+
+### 日志后台维护
+
+在 `journal-api` 目录运行 `npx wrangler deploy` 更新服务。配置仅绑定 `https://tangjh-jt.cv/api/journal/*`。保留 `JournalStore` 的迁移、命名空间和对象名，重命名会影响已有数据。不要将开发配置、密钥、导出文件或本地数据库提交到 Git 仓库。
+
+首次部署后，站长使用管理该站的 GitHub 账号访问 [首次设置](https://tangjh-jt.cv/api/journal/setup)。确认创建仅用于本站身份验证的私有 GitHub App，无需授予仓库读写权限。凭据由 GitHub 直接交给后台，设置完成后此入口关闭。再次登录从日志页面进入即可。
+
+在仓库根目录使用 Node.js 24 运行 `node --test journal-api/*.test.mjs` 验证权限和发布流程。测试只访问临时内存数据库，GitHub 身份由测试替身提供。
 
 ## 内容与视觉
 
@@ -46,7 +54,7 @@
 },
 ```
 
-`id` 是条目的唯一标识，也用于详情地址。板块由 `kind` 决定：研究成果用 `study`，研究方向用 `topic`，项目用 `project`，工作用 `work`，社会活动用 `social`，兴趣用 `interest`，日志用 `post`。研究方向可另填 `track`（`ai`、`vision`、`embodied` 或 `neuro`）。网站会分配已有的行星外观，并同时生成公转圈、地图标记、列表项和详情入口。
+`id` 是条目的唯一标识，也用于详情地址。板块由 `kind` 决定：研究成果用 `study`，研究方向用 `topic`，项目用 `project`，工作用 `work`，社会活动用 `social`，兴趣用 `interest`。研究方向可另填 `track`（`ai`、`vision`、`embodied` 或 `neuro`）。网站会分配已有的行星外观，并同时生成公转圈、地图标记、列表项和详情入口。
 
 `data.js` 保留原始星系配置与原型示例。板块的行星类型与星图入口的基础尺寸取自 `sectors`。实际展示的姓名、条目和简介取自手记资料。原型中虚构的个人履历留在参考数据里。
 

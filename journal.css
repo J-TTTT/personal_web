@@ -1,5 +1,11 @@
 /* Field journal — archive, reading view and writing desk */
 #chapter-journal {grid-column:1/-1}
+.sector-actions .sign-in {display:inline-flex;align-items:center;gap:9px}
+.desk-state {padding:22px 24px;border-block:1px solid var(--line);background:#061124ad;color:var(--muted)}
+.desk-owner {display:inline-flex;align-items:center;gap:8px;color:var(--accent);font: .9rem var(--font-mono)}
+.desk-owner::before {content:"";width:6px;height:6px;border-radius:50%;background:#90ffd0;box-shadow:0 0 10px #4afecc88}
+.log-editor button:disabled {opacity:.6;cursor:progress}
+.archive .journal-tools {flex-wrap:wrap}
 @media (min-width:880px) {
   #chapter-journal .chapter-panel {display:grid;grid-template-columns:32% minmax(0,1fr)}
 }

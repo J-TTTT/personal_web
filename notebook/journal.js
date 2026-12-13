@@ -1,7 +1,7 @@
-// A local writing desk for the static site. Drafts are separate from saved articles.
+// The public route never receives draft content. Only the owner desk asks for private data.
 window.createJournal = function createJournal(options) {
   "use strict";
-  const { esc, language, published, onChange } = options;
+  const { esc, language, published, onChange, onRefresh } = options;
   const dialog = document.getElementById("journal-editor");
   const key = "fieldnotes-journal-v1";
   const words = {
@@ -9,26 +9,41 @@ window.createJournal = function createJournal(options) {
     list:"全部日志|全部日誌|All posts|Todos os artigos|Todos los artículos|Tous les articles|모든 글|記事一覧|جميع المقالات|Все записи|Alle Beiträge",
     drafts:"草稿箱|草稿匣|Drafts|Rascunhos|Borradores|Brouillons|임시 저장|下書き|المسودات|Черновики|Entwürfe",
     sample:"示例|範例|Example|Exemplo|Ejemplo|Exemple|예시|例|مثال|Пример|Beispiel",
-    local:"仅本机|僅本機|Local only|Apenas local|Solo local|En local|로컬 전용|端末内のみ|محلي فقط|Локально|Nur lokal",
     backup:"导出备份|匯出備份|Back up|Exportar|Exportar|Exporter|백업|バックアップ|نسخ احتياطي|Экспорт|Sichern",
     import:"导入备份|匯入備份|Import|Importar|Importar|Importer|가져오기|読み込む|استيراد|Импорт|Importieren",
     export:"导出分享页|匯出分享頁|Export HTML|Exportar HTML|Exportar HTML|Exporter en HTML|HTML 내보내기|HTML 保存|تصدير HTML|Скачать HTML|HTML speichern",
     edit:"编辑|編輯|Edit|Editar|Editar|Modifier|편집|編集|تحرير|Изменить|Bearbeiten",
     remove:"删除|刪除|Delete|Excluir|Eliminar|Supprimer|삭제|削除|حذف|Удалить|Löschen",
     preview:"预览|預覽|Preview", back:"继续写|繼續寫|Keep writing",
-    save:"保存日志|儲存日誌|Save post", draft:"保存草稿|儲存草稿|Save draft",
+    save:"公开发布|公開發布|Publish", update:"发布更新|發布更新|Publish changes", draft:"保存草稿|儲存草稿|Save draft",
+    login:"站长登录|站長登入|Owner sign-in|Entrar|Acceso del autor|Connexion auteur|관리자 로그인|管理者ログイン|دخول المالك|Вход автора|Anmelden",
+    logout:"退出登录|登出|Sign out", withdraw:"转为私密草稿|轉為私密草稿|Unpublish",
+    withdrawConfirm:"确认从网站撤下这篇文章？已有的编辑草稿会保留。|確認撤下這篇文章？|Unpublish this article and keep the draft?",
+    publishConfirm:"确认公开发布？所有访客都能阅读这版内容。|確認公開發布？所有訪客都能閱讀這版內容。|Publish this version for everyone to read?",
+    setup:"站长首次设置|站長首次設定|Set up owner login",
+    denied:"此 GitHub 账号没有站长权限。|此帳號沒有站長權限。|This account is not the owner.",
+    cancelled:"登录已取消或过期，请重试。|登入已取消或過期。|Sign-in cancelled or expired.",
+    offline:"暂时无法连接日志服务。|暫時無法連接日誌服務。|Journal service unavailable.",
+    visit:"打开在线日志|開啟線上日誌|Open live journal", localInfo:"请前往正式网站阅读日志，站长可用 GitHub 登录。|請前往正式網站閱讀日誌，站長可用 GitHub 登入。|Open the live journal to read or sign in with GitHub.",
+    retry:"重新连接|重新連接|Retry", working:"正在保存…|正在儲存…|Saving…",
+    private:"私密草稿|私密草稿|Private drafts", noPosts:"还没有公开日志。|還沒有公開日誌。|No published posts yet.",
+    public:"已发布|已發布|Published", old:"导入本机旧稿|匯入本機舊稿|Import local notes",
+    oldConfirm:"把本机旧版的文章和草稿复制到私密草稿箱？不会自动发布或删除原件。|複製到私密草稿箱？|Copy local notes into private drafts? No posts will be published or deleted.",
+    loading:"正在读取日志…|正在讀取日誌…|Loading posts…", again:"登录已过期，请重新登录。|登入已過期。|Your session expired. Sign in again.",
+    backupNote:"备份包含私密草稿，请妥善保管。|備份包含私密草稿。|Your backup contains private drafts.",
+    copy:"复制文章链接|複製文章連結|Copy link", copied:"已复制链接|已複製連結|Copied",
     title:"标题|標題|Title", date:"日期|日期|Date", category:"标签（选填）|標籤（選填）|Tag (optional)",
     body:"正文|內文|Body", close:"关闭|關閉|Close", unnamed:"未命名草稿|未命名草稿|Untitled draft",
     prompt:"今天有什么值得记下？|今天有什麼值得記下？|What would you like to remember?",
-    note:"仅保存在当前浏览器。可导出单篇 HTML 分享，或备份全部日志和草稿。|僅儲存在目前的瀏覽器。可匯出單篇 HTML 分享，或備份全部日誌和草稿。|Saved in this browser. Export a single HTML page to share, or back up all posts and drafts.",
+    note:"只在私密草稿箱自动保存。点「公开发布」或「发布更新」后，访客才能看到这次改动。|只會自動儲存至私密草稿箱，發布後訪客才會看見。|Autosaved privately. Visitors only see the version you publish.",
     required:"请填写标题、日期和正文。|請填寫標題、日期和內文。|Enter a title, date and text.",
     confirm:"确认永久删除这篇内容？|確認永久刪除這篇內容？|Permanently delete this entry?",
     leave:"更改未能保存，仍要退出吗？|變更未能儲存，仍要離開嗎？|Changes could not be saved. Discard them?",
     stored:"草稿已自动保存|草稿已自動儲存|Draft saved automatically",
-    failed:"浏览器无法保存。请检查存储权限或剩余空间。|瀏覽器無法儲存。請檢查儲存權限或剩餘空間。|Could not save. Check browser storage permissions and space.",
-    stale:"其他标签页有更新，请先复制更改再刷新。|其他分頁有更新，請先複製變更再重新整理。|Changes in another tab. Copy your edits before reloading.",
+    failed:"保存未完成，请检查网络后重试。|儲存未完成，請重試。|Save failed. Please retry.",
+    stale:"其他设备已更新日志，请先复制当前文字再刷新。|資料已更新，請先複製再重新整理。|Another device made changes. Copy your edits before refreshing.",
     invalid:"无法读取这份日志备份。|無法讀取這份日誌備份。|Invalid journal backup.",
-    restored:"已导入日志和草稿，重复内容已跳过。|已匯入日誌和草稿，重複內容已略過。|Imported posts and drafts. Duplicates skipped.",
+    restored:"已导入私密草稿，重复内容已跳过。|已匯入私密草稿。|Imported as private drafts. Duplicates skipped.",
     empty:"还没有草稿|還沒有草稿|No drafts yet"
   };
   function t(name) {
@@ -36,14 +51,6 @@ window.createJournal = function createJournal(options) {
     return options[language()] || options[2];
   }
 
-  const examples = [
-    { id:"note-cloud", period:"2026-12-10", tag:"调试笔记", title:"点云里有两张桌子",
-      detail:"明明只扫了一张桌子，转到侧面，却能看见两条几乎平行的桌沿。正面那张彩色截图看起来毫无破绽。\n\n我先关掉了颜色。把第一帧染成青色，最后一帧染成橙色，重叠的位置一下就清楚了。靠近相机的那条边几乎完全重合，另一头却慢慢岔开。\n\n现在每次合并点云，我都会留一张侧视图，固定同一个观察角度。下次再改配准参数，把两张图叠起来，先看远端那条桌沿有没有收拢。" },
-    { id:"note-night", period:"2026-12-06", tag:"观星日记", title:"屋檐旁的三颗星",
-      detail:"十点出门时，三颗排成一线的星刚好挨着屋檐。我在纸的右上角画下那道斜线，点了三个小点。\n\n半小时后回到同一块地砖上，最右边那颗已经离开了屋檐。我用另一支笔在原图上补了一遍，把两次的时间都写在旁边。\n\n这张纸后来夹进了观测手册。下次带上红光小灯，再试一次。" },
-    { id:"note-review", period:"2026-11-28", tag:"经验分享", title:"复盘从一张失败截图开始",
-      detail:"整理项目文件夹时，我发现自己只保存了最后跑通的画面。三周前那个反复出现的小错，已经记不清是怎么解决的了。\n\n我给下一次复盘留了三个问题。预期会看到什么？实际发生了什么？只改哪一步就能让差异消失？\n\n现在我把失败和成功的截图放在同一页，下面贴上能重现差异的最短操作。遇到相似问题，先翻这页，往往就能决定从哪里查起。" }
-  ].map(e => ({ ...e, example:true }));
   const excerpt = text => {
     const chars = Array.from(text.split("\n")[0]);
     return chars.slice(0,70).join("") + (chars.length > 70 ? "…" : "");
@@ -75,58 +82,124 @@ window.createJournal = function createJournal(options) {
     }
     return result;
   }
-  let shelf = blank(), snapshot, warning = "";
-  try {
-    snapshot = localStorage.getItem(key);
-    if (snapshot !== null) shelf = decode(snapshot);
-  } catch { warning = "failed"; }
-  function commit(next) {
+  const base = "/api/journal/";
+  const live = "https://tangjh-jt.cv";
+  const locationURL = new URL(location.href);
+  const authMessage = locationURL.searchParams.get("journalAuth");
+  const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("journal-session") : null;
+  let shelf=blank(), owner=false, revision=null, expiry, editor=null, timer;
+  let ready=false, offline=false, notice="", busy=false, epoch=0, synced=false;
+  const isJournal = () => /^#journal(?:$|[/?])/.test(location.hash);
+  const hasLegacy = () => { try {return owner && !!localStorage.getItem(key);} catch {return false;} };
+  if (authMessage) {
+    notice = ["denied","cancelled","setup"].includes(authMessage) ? authMessage : "offline";
+    locationURL.searchParams.delete("journalAuth");
+    history.replaceState(history.state,"",locationURL.href);
+  }
+  function entries() {
+    const posts = [...shelf.posts.map(e=>({...e,managed:true})),...published];
+    return posts.map(e=>({...e,kind:"post",summary:e.summary||excerpt(e.detail||"")}))
+      .sort((a,b)=>(b.period||"").localeCompare(a.period||""));
+  }
+  async function api(op,data) {
+    const res = await fetch(base+op,{
+      method:data ? "POST" : "GET", credentials:op==="posts" ? "omit" : "same-origin",
+      cache:"no-store",redirect:"error",signal:AbortSignal.timeout(16000),
+      ...(data && {headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
+    });
+    if (!res.ok) throw Object.assign(new Error("Journal"),{status:res.status});
+    return res.json();
+  }
+  function lock(message="") {
+    epoch++;
+    clearTimeout(expiry);
+    clearTimeout(timer);
+    if (dialog.open) closeDialog();
+    shelf.drafts=[];
+    owner=false;
+    revision=null;
+    synced=false;
+    notice=message;
+  }
+  function refreshUI() { onRefresh(); }
+  async function sync() {
+    if (busy || editor || dialog.open) return;
+    const turn=++epoch;
     try {
-      if (warning) throw new Error(warning);
-      if (snapshot !== localStorage.getItem(key)) throw new Error("stale");
-      const json = JSON.stringify({ version:1, ...next });
-      localStorage.setItem(key,json);
-      snapshot = json;
-      shelf = next;
+      const [feed,desk]=await Promise.all([api("posts"),isJournal()?api("me"):null]);
+      if (turn!==epoch || busy || dialog.open) return;
+      const previous=JSON.stringify([shelf,owner,offline,ready]);
+      if (desk?.owner) {
+        owner=true;
+        synced=true;
+        revision=desk.revision;
+        shelf={posts:desk.posts,drafts:desk.drafts};
+        clearTimeout(expiry);
+        expiry=setTimeout(()=>{ lock("again"); refreshUI(); },Math.max(0,desk.expires*1000-Date.now()));
+      } else {
+        if(owner) lock();
+        shelf={posts:feed.posts,drafts:[]};
+      }
+      offline=false;
+      ready=true;
+      if (previous!==JSON.stringify([shelf,owner,offline,ready])) refreshUI();
+    } catch {
+      if (turn!==epoch || busy || dialog.open) return;
+      if (owner) lock();
+      offline=true;
+      ready=true;
+      refreshUI();
+    }
+  }
+  async function change(op,data) {
+    if (!owner || !synced) return false;
+    const turn=epoch;
+    try {
+      const result=await api(op,{ ...data,revision });
+      if (epoch!==turn || !owner) return false;
+      revision=result.revision;
       return true;
-    } catch (error) {
-      const message = t(error.message === "stale" ? "stale" : "failed");
-      const status = dialog.open && dialog.querySelector("[role=status]");
-      if (status) status.textContent = message;
+    } catch(error) {
+      if (epoch!==turn) return false;
+      if (error.status===401) {lock("again"); refreshUI(); return false;}
+      const message=t(error.status===409?"stale":error.status===400||error.status===413?"invalid":"failed");
+      const out=dialog.open && dialog.querySelector("output");
+      if (out) out.textContent=message;
       else alert(message);
       return false;
     }
   }
-  function entries() {
-    const posts = [...shelf.posts.map(e => ({ ...e, local:true })), ...published];
-    return (posts.length ? posts : examples)
-      .map(e => ({ ...e, kind:"post", summary:e.summary || excerpt(e.detail || "") }))
-      .sort((a,b) => (b.period || "").localeCompare(a.period || ""));
-  }
-
-  const button = (action,label=action,cls="") => `<button type="button" class="${cls}" data-journal="${action}">${t(label)}</button>`;
-  const marker = e => e.example || e.local ? `<small>${t(e.example ? "sample" : "local")}</small>` : "";
+  const button=(action,label=action,cls="")=>`<button type="button" class="${cls}" data-journal="${action}">${t(label)}</button>`;
+  const marker=()=>`<small>${t("public")}</small>`;
   function actions() {
+    const all=`<button type="button" data-jump="entries">${t("list")} <span aria-hidden="true">↓</span></button>`;
+    if (offline && location.origin!==live) return button("visit");
+    if (!owner) return all+(offline ? button("retry") : `<button type="button" class="sign-in" data-journal="login">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>${t("login")}</button>`);
     return `<button type="button" data-journal="write"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM14 6l4 4"/></svg>${t("write")}</button>
-      <button type="button" data-jump="entries">${t("list")} <span aria-hidden="true">↓</span></button>
-      <button type="button" data-journal="drafts">${t("drafts")} <b data-count>${shelf.drafts.length}</b></button>`;
+      <button type="button" data-journal="drafts">${t("drafts")} <b data-count>${shelf.drafts.length}</b></button>${all}`;
   }
   function archive() {
     const rows = entries().map(e => `<a class="journal-row" href="${esc(route(e.id))}">
-      <time dir="ltr">${esc(e.period)}</time><div><div class="post-meta">${esc(e.tag)}${marker(e)}</div>
+      <time dir="ltr">${esc(e.period)}</time><div><div class="post-meta">${esc(e.tag)}${marker()}</div>
       <h3 dir="auto">${esc(e.title)}</h3><p dir="auto">${esc(e.summary)}</p></div><span aria-hidden="true">↗</span></a>`).join("");
+    const tools = owner ? `<div class="journal-tools"><span class="desk-owner">J-TTTT</span>
+      ${hasLegacy()?button("old"):""}${button("backup")}${button("import")}${button("logout")}
+      <input type="file" id="journal-file" hidden accept=".json,application/json"></div>`:"";
+    const info=offline ? (location.origin===live?"offline":"localInfo") : notice;
     return `<section class="archive"><header><h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">01</span>${t("list")}</h2>
-      <div class="journal-tools"><button type="button" data-journal="backup" ${shelf.posts.length || shelf.drafts.length ? "" : "hidden"}>${t("backup")}</button>${button("import")}
-      <input type="file" id="journal-file" hidden accept=".json,application/json"></div></header>
-      ${warning ? `<p role="alert">${t(warning)}</p>` : ""}${rows}</section>`;
+      ${tools}</header>
+      ${info?`<p role="status" class="desk-state">${t(info)}</p>`:""}
+      ${rows || (!info ? `<p class="desk-state">${t(ready?"noPosts":"loading")}</p>` : "")}</section>`;
   }
   function article(e) {
-    const draft = shelf.drafts.some(d => d.id === e.id);
+    const draft=shelf.drafts.some(d=>d.id===e.id);
+    const canEdit=owner && e.managed;
     return `<div class="inner"><article class="reading-sheet log-sheet" data-id="${esc(e.id)}">
       <div class="reading-strip" dir="ltr"><span>07　/　FIELD JOURNAL</span><time>${esc(e.period)}</time></div>
-      <div class="reading-body"><header class="reading-head"><div class="post-meta">${esc(e.tag)}${marker(e)}</div>
+      <div class="reading-body"><header class="reading-head"><div class="post-meta">${esc(e.tag)}${marker()}</div>
       <h1 id="page-title" dir="auto" tabindex="-1">${esc(e.title)}</h1>
-      <div class="journal-tools">${e.local ? button("edit",draft ? "back" : "edit") : ""}${button("export")}${e.local ? button("remove","remove","danger") : ""}</div></header>
+      <div class="journal-tools">${canEdit?button("edit",draft?"back":"edit"):""}${button("copy")}${button("export")}${canEdit?button("withdraw","withdraw","danger")+button("logout"):""}</div></header>
       <div dir="auto" class="log-prose">${esc(e.detail)}</div></div></article></div>`;
   }
   function download(filename,type,text) {
@@ -150,47 +223,37 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
 </style><header>✧　FIELD JOURNAL　 /　${esc(e.period)}　${esc(e.tag)}</header>
 <h1 dir="auto">${esc(e.title)}</h1><article dir="auto">${esc(e.detail)}</article></html>`);
   }
-  async function importFile(file) {
+  async function importDrafts(source) {
     let incoming;
-    try { incoming = decode(await file.text()); }
-    catch { alert(t("invalid")); return; }
-    const next = { posts:[...shelf.posts], drafts:[...shelf.drafts] };
-    const reserved = new Set([...next.posts,...next.drafts,...published].map(e => e.id));
-    const ids = new Map();
-    // Never overwrite local work. Keep an imported post and its draft together.
-    for (const group of ["posts","drafts"]) {
-      for (const e of incoming[group]) {
-        const same = next[group].find(x => ["period","title","detail","tag"].every(k => x[k] === e[k]));
-        if (same) {
-          if (!ids.has(e.id)) ids.set(e.id,same.id);
-          continue;
-        }
-        let id = ids.get(e.id) || e.id;
-        if ((!ids.has(e.id) && reserved.has(id)) || next[group].some(x => x.id === id)) id = newId();
-        reserved.add(id);
-        ids.set(e.id,id);
-        next[group].push({ ...e,id });
-      }
+    try { incoming=decode(source); } catch { alert(t("invalid"));return; }
+    const known=[...shelf.drafts,...shelf.posts];
+    const items=[];
+    for (const item of [...incoming.drafts,...incoming.posts]) {
+      if (known.some(e=>["title","tag","period","detail"].every(k=>e[k]===item[k]))) continue;
+      const copy={ ...item,id:newId() };
+      items.push(copy);
+      known.push(copy);
     }
-    if (commit(next)) {
-      onChange("#journal");
-      alert(t("restored"));
-    }
+    if (items.length && !(await change("import",{items}))) return;
+    shelf.drafts.unshift(...items);
+    refreshUI();
+    alert(t("restored"));
   }
-  document.addEventListener("change",event => {
-    if (event.target.id !== "journal-file") return;
-    const file = event.target.files[0];
-    event.target.value = "";
-    if (file) importFile(file);
+  document.addEventListener("change",async event=>{
+    if (!owner || busy || event.target.id!=="journal-file") return;
+    const file=event.target.files[0];
+    event.target.value="";
+    if (!file) return;
+    busy=true;
+    try { await importDrafts(await file.text()); } finally { busy=false; }
   });
 
-  let editor = null, timer;
   function header(title) {
     return `<header><div><div dir="ltr" class="editor-code">07　 /　FIELD JOURNAL</div>
       <h2 id="editor-title">${t(title)}</h2></div><button type="button" data-journal="close" aria-label="${t("close")}">×</button></header>`;
   }
   function showDrafts() {
-    dialog.innerHTML = header("drafts") + `<div class="draft-list">${shelf.drafts.map(d =>
+    dialog.innerHTML = header("private") + `<div class="draft-list">${shelf.drafts.map(d =>
       `<div data-id="${esc(d.id)}"><button type="button" data-journal="resume">
         <time dir="ltr">${esc(d.period)}</time><strong>${esc(d.title || d.detail.slice(0,30) || t("unnamed"))}</strong>
       </button>${button("drop","remove","danger")}</div>`).join("") || `<p>${t("empty")}</p>`}</div>`;
@@ -198,75 +261,118 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
   }
   function edit(record) {
     const e = record || { id:newId(), title:"", tag:"", detail:"", period:today() };
-    editor = { id:e.id, dirty:false };
+    editor = { id:e.id, dirty:false, version:0 };
+    const publicPost=shelf.posts.some(p=>p.id===e.id);
     dialog.innerHTML = header(record ? "edit" : "write") + `
       <form class="log-editor" novalidate>
         <div class="log-fields">
           <label>${t("title")}<input type="text" name="title" dir="auto" maxlength="140" required></label>
           <div class="log-attributes"><label>${t("date")}<input name="period" type="date" required></label>
           <label>${t("category")}<input type="text" dir="auto" name="tag" maxlength="30"></label></div>
-          <label>${t("body")}<textarea name="detail" dir="auto" placeholder="${t("prompt")}" required></textarea></label>
+          <label>${t("body")}<textarea maxlength="100000" name="detail" dir="auto" placeholder="${t("prompt")}" required></textarea></label>
         </div>
         <div class="log-preview" hidden></div>
         <p class="log-note">${t("note")}</p>
         <footer><output role="status"></output><div class="journal-tools">
-          ${button("preview")}${button("draft")}<button class="primary" type="submit">${t("save")}</button>
+          ${button("preview")}${button("draft")}<button class="primary" type="submit">${t(publicPost?"update":"save")}</button>
         </div></footer>
       </form>`;
     const form = dialog.querySelector("form");
     for (const name of ["title","tag","detail","period"]) form.elements.namedItem(name).value = e[name];
     form.oninput = () => {
-      editor.dirty = true;
-      form.querySelector("output").textContent = "";
+      editor.version++;
+      editor.dirty=true;
+      form.querySelector("output").textContent="";
       clearTimeout(timer);
-      timer = setTimeout(saveDraft,500);
+      timer=setTimeout(saveDraft,1300);
     };
-    form.onsubmit = event => {
+    form.onsubmit=async event=>{
       event.preventDefault();
-      const item = readForm();
+      if (!owner || busy) return;
+      const item=readForm();
       if (!item.title || !item.detail.trim() || !dateOK(item.period)) {
-        form.querySelector("output").textContent = t("required");
+        form.querySelector("output").textContent=t("required");
         return;
       }
-      const posts = [item,...shelf.posts.filter(x => x.id !== item.id)];
-      if (commit({posts,drafts:shelf.drafts.filter(x => x.id !== item.id)})) {
+      if (!confirm(t("publishConfirm"))) return;
+      await finishEdit(async()=>{
+        if (!await change("publish",{item})) return;
+        shelf.posts=[item,...shelf.posts.filter(e=>e.id!==item.id)];
+        shelf.drafts=shelf.drafts.filter(e=>e.id!==item.id);
         closeDialog();
         onChange(route(item.id));
-      }
+      });
     };
     if (!dialog.open) dialog.showModal();
     form.elements.namedItem("title").focus();
   }
   function readForm() {
-    const fields = Object.fromEntries(new FormData(dialog.querySelector("form")));
-    return { id:editor.id, ...fields, title:fields.title.trim(), tag:fields.tag.trim() };
+    const fields=Object.fromEntries(new FormData(dialog.querySelector("form")));
+    return {id:editor.id,...fields,title:fields.title.trim(),tag:fields.tag.trim()};
   }
-  function saveDraft() {
-    if (!editor?.dirty) return true;
-    const item = readForm();
-    const drafts = [item,...shelf.drafts.filter(e => e.id !== item.id)];
-    if (!commit({ ...shelf,drafts })) return false;
-    editor.dirty = false;
-    dialog.querySelector("output").textContent = t("stored");
-    return true;
+  // Finish any in-flight autosave before publishing. A slow response must
+  // never restore a superseded draft or mark new keystrokes as saved.
+  async function saveDraft() {
+    const active=editor;
+    if (!owner || !active?.dirty) return true;
+    if (active.pending) return active.pending;
+    const version=active.version;
+    const item=readForm();
+    dialog.querySelector("output").textContent=t("working");
+    active.pending=change("draft",{item}).then(ok=>{
+      if (!ok || active!==editor) return false;
+      shelf.drafts=[item,...shelf.drafts.filter(e=>e.id!==item.id)];
+      if (version===active.version) {
+        active.dirty=false;
+        dialog.querySelector("output").textContent=t("stored");
+      }
+      return true;
+    }).finally(()=>{
+      active.pending=null;
+      if (active===editor && active.version!==version && !busy) {
+        clearTimeout(timer);
+        timer=setTimeout(saveDraft,900);
+      }
+    });
+    return active.pending;
+  }
+  async function finishEdit(action) {
+    if (busy || !editor) return;
+    busy=true;
+    clearTimeout(timer);
+    const active=editor;
+    const freeze=flag=>{
+      dialog.querySelectorAll("input,textarea").forEach(el=>el.readOnly=flag);
+      dialog.querySelectorAll("button").forEach(el=>el.disabled=flag);
+    };
+    freeze(true);
+    try {
+      await active.pending;
+      if (owner && active===editor) await action();
+    } finally {
+      freeze(false);
+      busy=false;
+    }
   }
   function closeDialog() {
     clearTimeout(timer);
-    editor = null;
+    editor=null;
     dialog.close();
     dialog.replaceChildren();
-    const count = document.querySelector("[data-journal=drafts] [data-count]");
-    if (count) count.textContent = shelf.drafts.length;
-    const backup = document.querySelector("[data-journal=backup]");
-    if (backup) backup.hidden = !shelf.posts.length && !shelf.drafts.length;
-    const editButton = document.querySelector(".log-sheet [data-journal=edit]");
+    const count=document.querySelector("[data-journal=drafts] [data-count]");
+    if (count) count.textContent=shelf.drafts.length;
+    const editButton=document.querySelector(".log-sheet [data-journal=edit]");
     if (editButton) {
-      const id = editButton.closest("[data-id]").dataset.id;
-      editButton.textContent = t(shelf.drafts.some(e => e.id === id) ? "back" : "edit");
+      const id=editButton.closest("[data-id]").dataset.id;
+      editButton.textContent=t(shelf.drafts.some(e=>e.id===id)?"back":"edit");
     }
   }
   function dismiss() {
-    if (saveDraft() || confirm(t("leave"))) closeDialog();
+    if (busy) return;
+    if (!editor) return closeDialog();
+    return finishEdit(async()=>{
+      if (await saveDraft() || (editor && confirm(t("leave")))) closeDialog();
+    });
   }
   function preview(control) {
     const fields = dialog.querySelector(".log-fields");
@@ -287,34 +393,74 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
       saveDraft();
     }
   });
-  window.addEventListener("pagehide",saveDraft);
-  document.addEventListener("visibilitychange",() => { if (document.hidden) saveDraft(); });
-  document.addEventListener("click",event => {
-    const control = event.target.closest("[data-journal]");
-    if (!control) return;
-    const id = control.closest("[data-id]")?.dataset.id;
-    const draft = shelf.drafts.find(d => d.id === id);
-    switch (control.dataset.journal) {
-      case "write": edit(); break;
-      case "drafts": showDrafts(); break;
-      case "resume": edit(draft); break;
-      case "edit": edit(draft || shelf.posts.find(e => e.id === id)); break;
-      case "close": dismiss(); break;
-      case "preview": preview(control); break;
-      case "draft":
-        editor.dirty = true;
-        if (saveDraft()) closeDialog();
-        break;
-      case "drop":
-        if (confirm(t("confirm")) && commit({ ...shelf,drafts:shelf.drafts.filter(e => e.id !== id) })) showDrafts();
-        break;
-      case "remove":
-        if (confirm(t("confirm")) && commit({ posts:shelf.posts.filter(e => e.id !== id),drafts:shelf.drafts.filter(e => e.id !== id) })) onChange("#journal");
-        break;
-      case "export": share(entries().find(e => e.id === id)); break;
-      case "backup": download("journal-"+today()+".json","application/json",snapshot); break;
-      case "import": document.getElementById("journal-file").click(); break;
-    }
+  window.addEventListener("beforeunload",event=>{
+    if (editor?.dirty || busy) {event.preventDefault();event.returnValue="";}
   });
-  return { entries,actions,archive,article };
+  window.addEventListener("pagehide",()=>{ if (owner) {lock();refreshUI();} });
+  window.addEventListener("pageshow",event=>{if(event.persisted)sync();});
+  window.addEventListener("hashchange",()=>{
+    if (!isJournal() && owner && !dialog.open) lock();
+    if (isJournal()) sync();
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) {if (!busy && editor?.dirty) saveDraft();}
+    else sync();
+  });
+  if (channel) channel.onmessage=event=>{
+    if (event.data==="logout") {lock(); refreshUI();}
+  };
+  async function act(op,id,control) {
+    if (op==="visit") {location.assign(live+"/#journal");return;}
+    if (op==="login") {location.assign(base+"login");return;}
+    if (op==="retry") {await sync();return;}
+    if (op==="copy") {
+      const url=location.origin+location.pathname+route(id);
+      try {await navigator.clipboard.writeText(url);control.textContent=t("copied");}
+      catch {prompt(t("copy"),url);}
+      return;
+    }
+    if (op==="export") {share(entries().find(e=>e.id===id));return;}
+    if (!owner || busy) return;
+    const draft=shelf.drafts.find(d=>d.id===id);
+    switch(op) {
+      case "write": return edit();
+      case "drafts": return showDrafts();
+      case "resume": return edit(draft);
+      case "edit": return edit(draft || shelf.posts.find(e=>e.id===id));
+      case "close": return dismiss();
+      case "preview": return preview(control);
+      case "draft":
+        editor.dirty=true;
+        return finishEdit(async()=>{ if (await saveDraft()) closeDialog(); });
+      case "import": return document.getElementById("journal-file").click();
+      case "backup":
+        if (confirm(t("backupNote"))) download("journal-"+today()+".json","application/json",JSON.stringify({version:1,...shelf}));
+        return;
+    }
+    busy=true;
+    try {
+      if (op==="logout") {
+        await api("logout",{});
+        lock();
+        channel?.postMessage("logout");
+        refreshUI();
+      } else if (op==="old" && confirm(t("oldConfirm"))) {
+        await importDrafts(localStorage.getItem(key));
+      } else if (op==="drop" && confirm(t("confirm")) && await change("drop",{id})) {
+        shelf.drafts=shelf.drafts.filter(e=>e.id!==id);
+        showDrafts();
+      } else if (op==="withdraw" && confirm(t("withdrawConfirm")) && await change("withdraw",{id})) {
+        if (!draft) shelf.drafts.unshift(shelf.posts.find(e=>e.id===id));
+        shelf.posts=shelf.posts.filter(e=>e.id!==id);
+        onChange("#journal");
+      }
+    } finally {busy=false;}
+  }
+  document.addEventListener("click",event=>{
+    const control=event.target.closest("[data-journal]");
+    if (!control) return;
+    const id=control.closest("[data-id]")?.dataset.id;
+    act(control.dataset.journal,id,control).catch(()=>alert(t("failed")));
+  });
+  return { entries,actions,archive,article,sync };
 };
