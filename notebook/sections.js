@@ -21,12 +21,10 @@ window.AtlasContent = (() => {
     if (!kind) return {label,intro};
     return {label,intro,entries:original.entries.filter(e=>e.kind===kind).map(e=>({...e}))};
   }
+  // Only the editor and local demo use the seed content.
   function catalog(live) {
-    const profile=live.profile || original.profile;
-    const entries=original.entries.filter(e=>e.kind==="post");
-    for (const [key,section] of Object.entries(sections)) {
-      if (section.kind) entries.push(...(live[key]||defaults(key)).entries);
-    }
+    const profile=live.profile || {brand:"",name:"",intro:"",bio:""};
+    const entries=Object.values(live).flatMap(section=>section.entries || []);
     return {profile,entries};
   }
   return {sections,defaults,catalog};

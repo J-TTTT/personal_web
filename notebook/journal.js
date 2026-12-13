@@ -86,11 +86,16 @@ window.createJournal = function createJournal(options) {
   const onDesk = location.origin===service;
   const base = (onDesk ? "" : service)+"/api/journal/";
   const live = "https://tangjh-jt.cv";
+  const feed = location.origin===live ? options.publicFeed : null;
   const locationURL = new URL(location.href);
   const authMessage = locationURL.searchParams.get("journalAuth");
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("journal-session") : null;
   let shelf=blank(), owner=false, revision=null, expiry, editor=null, timer;
   let ready=false, offline=false, notice="", busy=false, epoch=0, synced=false;
+  if (feed?.value) {
+    shelf.posts=feed.value;
+    ready=true;
+  }
   const isJournal = () => /^#journal(?:$|[/?])/.test(location.hash);
   const hasLegacy = () => { try {return owner && !!localStorage.getItem(key);} catch {return false;} };
   if (authMessage) {
@@ -124,7 +129,16 @@ window.createJournal = function createJournal(options) {
     notice=message;
   }
   function refreshUI() { onRefresh(); }
+  // Only the public page receives a feed. The desk always loads its own
+  // authenticated state directly and never passes it to the browser cache.
+  if (feed) feed.onchange=()=>{
+    ready=feed.value!==null;
+    offline=feed.failed;
+    if (ready) shelf.posts=feed.value;
+    refreshUI();
+  };
   async function sync() {
+    if (feed) return feed.refresh();
     if (busy || editor || dialog.open) return;
     const turn=++epoch;
     try {
@@ -187,11 +201,11 @@ window.createJournal = function createJournal(options) {
     const tools = owner ? `<div class="journal-tools"><span class="desk-owner">J-TTTT</span>
       ${hasLegacy()?button("old"):""}${button("backup")}${button("import")}${button("logout")}
       <input type="file" id="journal-file" hidden accept=".json,application/json"></div>`:"";
-    const info=offline ? (location.origin===live || onDesk?"offline":"localInfo") : notice;
+    const info=offline && !feed ? (location.origin===live || onDesk?"offline":"localInfo") : notice;
     return `<section class="archive"><header><h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">01</span>${t("list")}</h2>
       ${tools}</header>
       ${info?`<p role="status" class="desk-state">${t(info)}</p>`:""}
-      ${rows || (!info ? `<p class="desk-state">${t(ready?"noPosts":"loading")}</p>` : "")}</section>`;
+      ${rows || (!info ? `<p class="desk-state">${feed && offline ? options.retryLabel() : t(ready?"noPosts":"loading")}</p>` : "")}</section>`;
   }
   function article(e) {
     const draft=shelf.drafts.some(d=>d.id===e.id);
@@ -398,14 +412,14 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
     if (editor?.dirty || busy) {event.preventDefault();event.returnValue="";}
   });
   window.addEventListener("pagehide",()=>{ if (owner) {lock();refreshUI();} });
-  window.addEventListener("pageshow",event=>{if(event.persisted)sync();});
+  window.addEventListener("pageshow",event=>{if(!feed && event.persisted)sync();});
   window.addEventListener("hashchange",()=>{
     if (!isJournal() && owner && !dialog.open) lock();
     if (isJournal()) sync();
   });
   document.addEventListener("visibilitychange",()=>{
     if (document.hidden) {if (!busy && editor?.dirty) saveDraft();}
-    else sync();
+    else if (!feed) sync();
   });
   if (channel) channel.onmessage=event=>{
     if (event.data==="logout") {lock(); refreshUI();}

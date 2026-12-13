@@ -8,7 +8,7 @@
   <title>星图手记 · 研究星图</title>
   <link rel="icon" href="./favicon.svg?v=stellar6" type="image/svg+xml">
   <link rel="preload" as="image" href="./art/spiral.webp">
-  <link rel="stylesheet" href="./style.css?v=site2">
+  <link rel="stylesheet" href="./style.css?v=site4">
   <link rel="stylesheet" href="./journal.css?v=journal8">
 </head>
 <body>
@@ -48,6 +48,9 @@
     </div>
     <article id="destination" hidden></article>
   </main>
+  <div class="sync-status inner" id="sync-status" hidden>
+    <span id="sync-message" role="status"></span><button type="button" id="retry-content"></button>
+  </div>
   <footer class="site-footer inner">
     <a href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener noreferrer">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
@@ -63,13 +66,14 @@
   <script defer src="./notebook/languages.js"></script>
   <script defer src="./notebook/sample.js?v=stellar6"></script>
   <script defer src="./notebook/content.js"></script>
-  <script defer src="./notebook/sections.js?v=site1"></script>
+  <script defer src="./notebook/sections.js?v=site4"></script>
+  <script defer src="./notebook/public-feed.js?v=site4"></script>
   <script defer src="./notebook/cloud-slice.js?v=stellar6"></script>
   <script defer src="./orbit.js?v=stellar6"></script>
   <script defer src="./surface.js?v=stellar6"></script>
   <script defer src="./planet-motion.js?v=stellar6"></script>
   <dialog id="journal-editor" aria-labelledby="editor-title"></dialog>
-  <script defer src="./notebook/journal.js?v=site2"></script>
-  <script defer src="./main.js?v=site3"></script>
+  <script defer src="./notebook/journal.js?v=site4"></script>
+  <script defer src="./main.js?v=site4"></script>
 </body>
 </html>

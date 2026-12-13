@@ -4,10 +4,13 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const { languages, index, text } = NotebookLanguage;
   const demo = window.SITE_DATA;
-  let published = {}, catalog = window.FIELDNOTES_FILE || NotebookSample.content;
+  const live=location.origin==="https://tangjh-jt.cv";
+  const feeds=live ? window.AtlasPublic : null;
+  const pending=()=>live && !feeds?.site.value;
+  let published = feeds?.site.value || {};
+  let catalog = live ? AtlasContent.catalog(published) : window.FIELDNOTES_FILE || NotebookSample.content;
   let profile = catalog.profile;
-  const service="https://tangjh-field-journal.561809993.workers.dev/api/journal/";
-  const photo = id => /^img-[\w-]{43}$/.test(id||"") ? service+"image/"+id : "";
+  const photo = id => /^img-[\w-]{43}$/.test(id||"") ? `data-photo="${id}"` : "";
   function resource(item) {
     if (!/^https:\/\//i.test(item.url||"")) return "";
     return `<a class="text-link site-resource" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.linkText || new URL(item.url).hostname)} ↗</a>`;
@@ -52,6 +55,10 @@
   const sectorCode = sector => String(allSectors.indexOf(sector)).padStart(2,"0");
   const sectorById = new Map(allSectors.map(s => [s.id,s]));
   const labels = {
+    loading:["正在加载内容…","正在載入內容…","Loading…","A carregar…","Cargando…","Chargement…","불러오는 중…","読み込み中…","جارٍ التحميل…","Загрузка…","Wird geladen…"],
+    retrying:["连接暂时中断，正在自动重试…","連線暫時中斷，正在自動重試…","Connection interrupted. Retrying…","Ligação interrompida. A tentar de novo…","Conexión interrumpida. Reintentando…","Connexion interrompue. Nouvelle tentative…","연결 재시도 중…","接続を再試行中…","جارٍ إعادة الاتصال…","Повторное подключение…","Verbindung wird wiederhergestellt…"],
+    cached:["正在显示上次加载的内容，后台会自动重试。","正在顯示上次載入的內容，將自動重試。","Showing saved content. Retrying automatically.","A mostrar conteúdo guardado. A tentar de novo.","Mostrando contenido guardado. Reintentando.","Contenu enregistré affiché. Nouvelle tentative en cours.","저장된 내용을 표시 중입니다. 자동으로 다시 시도합니다.","保存済みの内容を表示しています。自動で再試行します。","يظهر المحتوى المحفوظ. سنعيد المحاولة تلقائيًا.","Показана сохранённая версия. Повторяем попытку.","Gespeicherte Inhalte. Neuer Versuch läuft."],
+    retryNow:["立即重试","立即重試","Retry now","Tentar de novo","Reintentar","Réessayer","다시 시도","再試行","إعادة المحاولة","Повторить","Erneut versuchen"],
     journalTitle:["星际日志","星際日誌","Field journal","Diário de bordo","Diario de a bordo","Carnet de bord","항해 일지","航海日誌","سجل الرحلات","Бортовой журнал","Bordbuch"],
     journal:["写下实验台边的发现、项目里的弯路，还有抬头看星星的夜晚。","寫下實驗桌邊的發現、專案裡的彎路，還有抬頭看星星的夜晚。","Lab discoveries, lessons from projects and nights under the stars.","Descobertas no laboratório, lições de projetos e noites sob as estrelas.","Hallazgos, lecciones de proyectos y noches bajo las estrellas.","Découvertes au labo, retours de projets et nuits à la belle étoile.","실험실의 발견, 프로젝트에서 배운 것들, 별을 보던 밤.","実験の発見、プロジェクトの学び、星を眺めた夜の記録。","اكتشافات من المختبر ودروس من المشاريع وليالٍ تحت النجوم.","Находки в лаборатории, опыт проектов и ночи под звёздами.","Entdeckungen im Labor, Projekterfahrungen und Nächte unter den Sternen."],
     orbitGuides:["显示轨道线","顯示軌道線","Show orbit paths","Mostrar órbitas","Mostrar órbitas","Afficher les orbites","궤도선 표시","軌道線を表示","إظهار مسارات المدارات","Показать орбиты","Umlaufbahnen anzeigen"],
@@ -79,6 +86,17 @@
   const pageUrl = new URL(location.href);
   let lang = [pageUrl.searchParams.get("lang"), stored("fieldnotes-language"), "zh-Hans"].find(code => index(code) >= 0);
   const t = key => (!types[key] && labels[key] ? labels[key][index(lang)] : text(key,lang));
+  function emptyLabel(id) {
+    if (!live) return t("empty");
+    const feed=id==="journal" ? feeds?.journal : feeds?.site;
+    return feed?.value ? t("empty") : t(feed?.failed ? "retrying" : "loading");
+  }
+  function syncStatus() {
+    const unavailable=feeds ? [feeds.site,feeds.journal].filter(source=>source.failed) : [];
+    $("sync-status").hidden=!unavailable.length;
+    $("sync-message").textContent=unavailable.length ? t(unavailable.every(source=>source.value)?"cached":"retrying") : "";
+    $("retry-content").textContent=t("retryNow");
+  }
   const tr = value => NotebookSample.dictionary.get(value)?.[index(lang)] ?? value ?? "";
   const link = (sector, entry) => "#" + sector.id + (entry ? "/" + encodeURIComponent(entry.id) : "");
   function sectionName(id) {
@@ -87,12 +105,15 @@
     return t(id === browsePortal.id ? browsePortal.key : sectorById.get(id).key);
   }
   function introduction(id) {
+    if (live && !published[id]) return "";
     const intro=published[id]?.intro;
     return intro!==undefined && intro!==AtlasContent.sections[id].intro ? intro : labels[id][index(lang)];
   }
   const journal = createJournal({
+    publicFeed:feeds?.journal, retryLabel:()=>t("retrying"),
     esc, language: () => index(lang), published: catalog.entries.filter(e => e.kind === "post"),
     onRefresh() {
+      syncStatus();
       homeOverview();
       if (parse().id === "journal") render({language:true});
     },
@@ -175,10 +196,13 @@
     $("orbit-guides-label").textContent = t("orbitGuides");
     $("source-label").textContent = t("source");
     $("owner-label").textContent = journal.loginLabel();
+    syncStatus();
     $("brand").textContent = tr(profile.brand);
     $("home-kicker").textContent = t("profile");
-    $("home-title").textContent = !profile.name || profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
-    $("home-intro").textContent = tr(profile.intro);
+    $("home-title").setAttribute("aria-busy",String(pending()));
+    $("home-title").textContent = pending() ? "" :
+      !profile.name || profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
+    $("home-intro").textContent = pending() ? emptyLabel("profile") : tr(profile.intro);
     $("explore").innerHTML = esc(t("explore")) + ' <svg aria-hidden="true" viewBox="0 0 28 20"><path d="M1 10h24m-8-8 8 8-8 8"/></svg>';
     $("browse-link").innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 24"><rect x="3.5" y="1" width="13" height="21" rx="6.5"/><path d="M10 6v4"/></svg>' + esc(t("browse"));
     $("skip").textContent = t("skip");
@@ -215,6 +239,9 @@
   }
   function imageFor(entry, sector) {
     if (photo(entry.image)) return photo(entry.image);
+    return `src="${esc(artFor(entry,sector))}"`;
+  }
+  function artFor(entry, sector) {
     if (hasDemo(entry)) return "./art/cloud-slice.webp";
     const covers = {
       "atlas-example-handoff": "nebula-heic1518a",
@@ -241,7 +268,7 @@
         <div class="chapter-panel"><a class="chapter-cover" href="${link(s)}" style="--scene-image:url('${sceneFor(s)}')">
           <span class="eyebrow" dir="ltr">${sectorCode(s)} &nbsp; / &nbsp; ${clouds[s.id].object}</span><h3>${esc(sectionName(s.id))}</h3></a>
         <div class="chapter-copy"><p>${esc(introduction(s.id))}</p>
-        ${rows ? `<ul class="overview-entries">${rows}</ul>` : `<p>${esc(t("empty"))}</p>`}
+        ${rows ? `<ul class="overview-entries">${rows}</ul>` : `<p>${esc(emptyLabel(s.id))}</p>`}
         <a class="chapter-go" href="${link(s)}">${esc(t("openSurface"))} →</a></div></div></section>`;
     }).join("");
     const credits = [origin, ...homePortals].filter(s => clouds[s.id].image).map(s => {
@@ -366,7 +393,7 @@
     const timeline = s.layout === "timeline";
     const illustrated = !timeline || !!photo(entry.image);
     const copy = `<p class="meta"><span class="entry-index">${String(number).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
-    return `<a class="${timeline ? "record" : "tile"}${timeline && illustrated ? " with-cover" : ""}" href="${esc(link(s,entry))}">${illustrated ? `<img src="${esc(imageFor(entry,s))}" referrerpolicy="no-referrer" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
+    return `<a class="${timeline ? "record" : "tile"}${timeline && illustrated ? " with-cover" : ""}" href="${esc(link(s,entry))}">${illustrated ? `<img ${imageFor(entry,s)} referrerpolicy="no-referrer" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
   }
   function filters(route) {
     if (route.id !== "research") return "";
@@ -377,7 +404,7 @@
     const {sector:s,track} = route;
     const items = sectionEntries(s);
     const visible = s.id === "research" && track ? items.filter(e => e.track === track) : items;
-    return visible.length ? `<div class="${s.layout}">${visible.map(e => tile(s,e,items.indexOf(e)+1)).join("")}</div>` : `<p>${esc(t("empty"))}</p>`;
+    return visible.length ? `<div class="${s.layout}">${visible.map(e => tile(s,e,items.indexOf(e)+1)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
   }
   function experiment() {
     return `<div class="cloud-demo"><canvas width="900" height="390" role="img" aria-label="${esc(t("sliceView"))}"></canvas>
@@ -393,9 +420,10 @@
     return `<div class="reader">${tr(e.detail).split(/\n\s*\n/).map(p => '<p>'+esc(p)+'</p>').join("")}${resource(e)}${hasDemo(e) ? experiment() : ""}${more ? `<h2>${esc(t("related"))}</h2><div class="related">${more}</div>` : ""}</div>`;
   }
   function about() {
+    if (live && !published.profile) return `<div class="reader profile-note">${esc(emptyLabel("profile"))}</div>`;
     const email = profile.email && `<a class="text-link" href="mailto:${esc(encodeURIComponent(profile.email))}">${esc(profile.email)}</a>`;
     const contact = (email || "") + resource(profile);
-    return `<div class="reader profile-note">${photo(profile.image) ? `<img class="site-portrait" alt="" src="${esc(photo(profile.image))}">` : ""}${profile.name && profile.name!==NotebookSample.content.profile.name ? `<h2 class="site-name">${esc(profile.name)}</h2>` : ""}<p class="site-bio">${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
+    return `<div class="reader profile-note">${photo(profile.image) ? `<img class="site-portrait" alt="" ${photo(profile.image)}>` : ""}${profile.name && profile.name!==NotebookSample.content.profile.name ? `<h2 class="site-name">${esc(profile.name)}</h2>` : ""}<p class="site-bio">${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
       ${contact ? `<div class="related">${contact}</div>` : ""}</div>`;
   }
   function sectorPage(route,heading) {
@@ -451,7 +479,7 @@
     const page = e && s.id === "journal" ? journal.article(e) : e
       ? `<div class="inner"><article class="reading-sheet">
           <div class="reading-strip" dir="ltr"><span>SECTOR ${sectorCode(s)} &nbsp; / &nbsp; ${esc(s.en.toUpperCase())}</span><span>LOG · ${String(sectionEntries(s).indexOf(e)+1).padStart(2,"0")}</span></div>
-          <img class="reading-art" src="${esc(imageFor(e,s))}" referrerpolicy="no-referrer" alt="">
+          <img class="reading-art" ${imageFor(e,s)} referrerpolicy="no-referrer" alt="">
           <div class="reading-body"><header class="reading-head"><p class="eyebrow">${meta(e) || esc(name)}</p>${heading}<p class="lead">${esc(tr(e.summary))}</p></header>
           ${reading(s,e)}</div></article></div>`
       : sectorPage(route,heading);
@@ -460,7 +488,7 @@
     if (!e) mountMap(s,route.track);
     PlanetMotion.mount($("destination").querySelector(".world-system"));
     if (e && hasDemo(e)) window.mountCloudSlice($("destination").querySelector(".cloud-demo"));
-    document.title = title + " · " + tr(profile.brand);
+    document.title = [title,tr(profile.brand)].filter(Boolean).join(" · ");
   }
   let current = null, transit, currentVisit, displayedHash, visitSerial = 0;
   const visits = new Map();
@@ -567,7 +595,7 @@
           if (saved?.selected) chosenPlace.set(origin.id,saved.selected);
           homeAbout();
         }
-        document.title = tr(profile.brand) + " · " + t("atlasTitle");
+        document.title = [tr(profile.brand),t("atlasTitle")].filter(Boolean).join(" · ");
       } else {
         $("home-about").replaceChildren();
         if (saved?.selected) chosenPlace.set(route.id,saved.selected);
@@ -591,6 +619,7 @@
         }
       }
       document.body.classList.remove("departing");
+      feeds?.showImages();
       alignReadingEdge();
     };
     const switching = previous && route.id !== previous.id && !saved && !options.language && moves();
@@ -635,30 +664,22 @@
   });
   chrome();
   render();
-  journal.sync();
-  // Fetch only snapshots explicitly published by the owner. A slow or offline
-  // service must not block the star map or reset the reader's chosen route.
-  let syncing=false, snapshot="{}";
-  async function syncSite() {
-    if (syncing || location.origin!=="https://tangjh-jt.cv") return;
-    syncing=true;
-    try {
-      const response=await fetch(service+"site",{credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(16000)});
-      if (!response.ok) return;
-      const {sections}=await response.json();
-      const next=JSON.stringify(sections);
-      if (next===snapshot) return;
-      const fresh=AtlasContent.catalog(sections);
-      published=sections;
-      catalog=fresh;
-      profile=catalog.profile;
-      snapshot=next;
+  if (feeds) {
+    feeds.site.onchange=()=>{
+      const sections=feeds.site.value;
+      syncStatus();
+      if (sections===published) return;
+      if (sections) {
+        published=sections;
+        catalog=AtlasContent.catalog(published);
+        profile=catalog.profile;
+      }
       chrome();
       render({language:true});
-    } catch { /* Keep the last successful render on a connection failure. */ }
-    finally {syncing=false;}
+    };
+    $("retry-content").addEventListener("click",feeds.refresh);
+    feeds.refresh();
+  } else {
+    journal.sync();
   }
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncSite(); });
-  window.addEventListener("pageshow",event=>{ if(event.persisted) syncSite(); });
-  syncSite();
 })();
