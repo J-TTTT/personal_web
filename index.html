@@ -3,32 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080f20">
+  <meta name="theme-color" content="#040915">
   <meta name="description" content="星图手记 · 个人研究主页">
   <title>星图手记 · 研究星图</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./favicon.svg?v=stellar6" type="image/svg+xml">
+  <link rel="preload" as="image" href="./art/spiral.webp">
+  <link rel="stylesheet" href="./style.css?v=stellar6">
+  <link rel="stylesheet" href="./journal.css?v=stellar6">
 </head>
 <body>
   <a class="skip" id="skip" href="#page"></a>
   <header class="mast">
-    <a class="brand" href="#home"><img src="./favicon.svg" width="35" height="35" alt=""><span id="brand"></span></a>
-    <div class="tools"><button type="button" id="motion"></button><select id="language" aria-label="语言"></select></div>
+    <a class="brand" href="#home"><img src="./favicon.svg?v=stellar6" width="35" height="35" alt=""><span id="brand"></span></a>
+    <div class="mast-rule" aria-hidden="true"></div>
+    <div class="tools"><button type="button" id="motion"></button><div class="language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <select id="language" aria-label="语言"></select></div></div>
     <nav class="sector-cards" id="sector-nav" hidden></nav>
   </header>
   <main id="page" tabindex="-1">
     <div id="home">
-      <div class="home-copy"><p class="eyebrow" id="home-kicker"></p><h1 id="home-title"></h1>
+      <div class="space-photo"></div>
+      <div class="home-copy"><p class="eyebrow"><span id="home-kicker"></span><span lang="en" class="sub-code">RESEARCH ATLAS</span></p><h1 id="home-title"></h1>
           <p id="home-intro"></p><div class="home-actions"><a class="action" id="explore" href="#research"></a><a class="browse-link" id="browse-link" href="#browse/profile"></a></div>
       </div>
+      <div class="sky-time" aria-hidden="true" dir="ltr">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M1 12h5m12 0h5M12 1v5m0 12v5M9 15l2-4 4-2-2 4z"/></svg>
+        <time id="utc"></time><i></i>
+      </div>
       <div class="map-stage">
-        <div class="space-photo"></div>
         <canvas id="stars" aria-hidden="true"></canvas>
-        <div id="system">
+        <div id="system" dir="ltr">
+          <svg class="paths" aria-hidden="true"></svg>
           <a class="sun-wrap" id="sun" href="#profile"><span class="origin-nebula" aria-hidden="true"></span>
-            <span class="planet-label sun-label"><span class="zh"></span> <small aria-hidden="true" dir="ltr">M1</small></span></a>
+            <span class="planet-label sun-label"><span class="zh"></span></span></a>
         </div>
-        <label class="orbit-switch"><input type="checkbox" id="orbit-guides" aria-controls="system"><span id="orbit-guides-label"></span></label>
+        <label class="orbit-switch"><input type="checkbox" checked id="orbit-guides" aria-controls="system"><span id="orbit-guides-label"></span></label>
       </div>
     </div>
     <nav class="dock sector-cards" id="dock"></nav>
@@ -39,14 +49,16 @@
     <article id="destination" hidden></article>
   </main>
   <noscript>请启用 JavaScript 以浏览互动星图。Please enable JavaScript to explore the atlas.</noscript>
-  <script defer src="./data.js"></script>
+  <script defer src="./data.js?v=stellar6"></script>
   <script defer src="./notebook/languages.js"></script>
-  <script defer src="./notebook/sample.js"></script>
+  <script defer src="./notebook/sample.js?v=stellar6"></script>
   <script defer src="./notebook/content.js"></script>
-  <script defer src="./notebook/cloud-slice.js"></script>
-  <script defer src="./orbit.js"></script>
-  <script defer src="./surface.js"></script>
-  <script defer src="./planet-motion.js"></script>
-  <script defer src="./main.js"></script>
+  <script defer src="./notebook/cloud-slice.js?v=stellar6"></script>
+  <script defer src="./orbit.js?v=stellar6"></script>
+  <script defer src="./surface.js?v=stellar6"></script>
+  <script defer src="./planet-motion.js?v=stellar6"></script>
+  <dialog id="journal-editor" aria-labelledby="editor-title"></dialog>
+  <script defer src="./notebook/journal.js?v=stellar6"></script>
+  <script defer src="./main.js?v=stellar7"></script>
 </body>
 </html>

@@ -33,7 +33,33 @@ window.mountCloudSlice = function (container) {
     if (!context) return;
     context.setTransform(1.5, 0, 0, 1.5, 0, 0);
     context.clearRect(0, 0, 600, 260);
-    context.fillStyle = "rgba(139,185,231,.45)";
+    // Instrument ticks show the same height as the physical cutting plane.
+    context.lineWidth = .65;
+    context.strokeStyle = "#89ddff70";
+    context.fillStyle = "#9dcced";
+    context.font = "10px Consolas,monospace";
+    context.textAlign = "right";
+    context.direction = "ltr";
+    context.beginPath();
+    for (let h = 0; h <= 90; h += 5) {
+      const y = 222-h*2;
+      context.moveTo(556,y);
+      context.lineTo(h%15===0 ? 568 : 562,y);
+      if (h%15===0) context.fillText(h,588,y+3);
+    }
+    for (const x of [16,584]) {
+      for (const y of [16,244]) {
+        context.moveTo(x+(x>300 ? -16 : 16),y);
+        context.lineTo(x,y);
+        context.lineTo(x,y+(y>130 ? -16 : 16));
+      }
+    }
+    context.stroke();
+    context.fillStyle = "#ffcd8f";
+    context.fillRect(537,221-height*2,34,2);
+    context.textAlign = "left";
+    context.fillText("Z  "+height+" CM",31,37);
+    context.fillStyle = "rgba(113,206,255,.53)";
     for (const { xy: [x, y] } of projected) context.fillRect(x, y, 1.7, 1.7);
     context.beginPath();
     for (const [i, corner] of [[-84,-60], [84,-60], [84,60], [-84,60]].entries()) {
@@ -47,7 +73,10 @@ window.mountCloudSlice = function (container) {
     context.strokeStyle = "rgba(254,198,129,.78)";
     context.stroke();
     context.fillStyle = "#ffcd8f";
+    context.shadowColor="#ffa345";
+    context.shadowBlur=4;
     for (const { xy: [x, y] } of selected) context.fillRect(x, y, 2.1, 2.1);
+    context.shadowBlur=0;
   }
   heightInput.addEventListener("input", draw);
   draw();

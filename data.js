@@ -31,7 +31,7 @@ window.SITE_DATA = {
   },
 
   /* ---------- 行星：各个版块 ----------
-   * type: ice | gas | ringed | mars | earth | volcanic | dunes | binary（星球外观）
+   * type: ice | gas | ringed | mars | earth | volcanic | frost | binary（星球外观）
    * kind: timeline | research | projects | hobbies     (内容版式)
    */
   sectors: [
@@ -78,7 +78,7 @@ window.SITE_DATA = {
       name: "研究成果",
       en: "RESEARCH RESULTS",
       code: "AQUILA-01",
-      type: "dunes",
+      type: "frost",
       color: "#6fd3ff",
       size: 46,
       intro: "从本科第一次走进实验室开始的科研航迹。",
@@ -260,6 +260,17 @@ window.SITE_DATA = {
         { k: "最爱电影", v: "《星际穿越》《降临》《2001 太空漫游》" },
         { k: "座右铭", v: "We are all in the gutter, but some of us are looking at the stars." }
       ]
+    },
+    {
+      id: "journal",
+      name: "星际日志",
+      en: "FIELD JOURNAL",
+      code: "AURORA-07",
+      type: "aurora",
+      color: "#7aeaff",
+      size: 52,
+      kind: "post",
+      items: []
     }
   ]
 };

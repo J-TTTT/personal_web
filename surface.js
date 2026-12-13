@@ -2,19 +2,20 @@
 // relief, graticule and places, so filtering an entry never moves its marker.
 window.PlanetSurface = (() => {
   const worlds = {
-    "profile":      {seed:3,  mode:"ice",     color:[132,174,215]},
-    "research-log": {seed:7,  mode:"ice",     color:[130,192,215]},
-    research:       {seed:11, mode:"bands",   color:[169,144,215]},
-    projects:       {seed:19, mode:"bands",   color:[214,175,126]},
-    work:           {seed:29, mode:"craters", color:[216,143,106]},
-    social:         {seed:41, mode:"islands", color:[113,187,170]},
-    hobbies:        {seed:53, mode:"ice",     color:[173,154,208]}
+    "profile":      {seed:3,  mode:"craters", color:[132,174,215]},
+    "research-log": {seed:7,  mode:"ice",     color:[84,185,228]},
+    research:       {seed:11, mode:"bands",   color:[162,120,241]},
+    projects:       {seed:19, mode:"bands",   color:[219,177,103]},
+    work:           {seed:29, mode:"craters", color:[243,117,77]},
+    social:         {seed:41, mode:"islands", color:[67,209,175]},
+    journal:        {seed:67, mode:"islands", color:[78,189,247]},
+    hobbies:        {seed:53, mode:"craters", color:[224,130,186]}
   };
   const cache = new Map();
   const stops = [[.22,.59],[.49,.30],[.77,.64],[.52,.79],[.20,.24],[.80,.24]];
   const sheetSize = stops.length;
   function coordinate(id, index) {
-    const [x,y] = stops[index % sheetSize];
+    const [x,y] = id === "profile" && index === 6 ? [.5,.53] : stops[index % sheetSize];
     const seed = worlds[id].seed;
     return [
       (seed % 3 === 1 ? 1-x : x) + .033 * Math.sin(seed+index),
@@ -23,7 +24,7 @@ window.PlanetSurface = (() => {
   }
   function terrain(world) {
     const {seed,mode,color} = world;
-    const width = 560, height = 256;
+    const width = 880, height = 404;
     const relief = document.createElement("canvas");
     relief.width = width; relief.height = height;
     const ctx = relief.getContext("2d");
@@ -40,7 +41,7 @@ window.PlanetSurface = (() => {
         const a=x+.61*sin(y*1.8+seed)+.23*cos(x*2.3-y*1.65);
         const b=y+.49*cos(x+seed*.6)+.17*sin(x*2.7+y*1.7);
         let z = .48*sin(a*1.7+b*2.5+seed) + .26*cos(a*3.24-b*1.92) + .13*sin(b*6.4+a*4.3);
-        z += .055*cos(11*a+8*b) + .032*sin(17*a-13*b);
+        z += .055*cos(11*a+8*b) + .032*sin(17*a-13*b) + .012*cos(31*a+44*b);
         if (mode === "bands") z = z*.47+.54*sin(b*5.8+.6*sin(a*1.9+seed))+.12*cos(12*b+a);
         if (mode === "ice") z += .21*cos(5*(a+b)+.7*sin(b*4.3));
         if (mode === "craters") {
@@ -62,7 +63,7 @@ window.PlanetSurface = (() => {
         const contour=Math.abs(z - .14*Math.round(z/.14));
         const ink=Math.max(0,1-contour/Math.min(.041,.003+.85*hypot(dx,dy)));
         const land=mode==="islands" && z<-.09 ? .54 : 1;
-        const light=Math.max(.10,Math.min(.76,.33+.16*z+1.32*dx+1.72*dy+.12*ink))*land;
+        const light=Math.max(.04,Math.min(.76,.185+.12*z+1.6*dx+1.92*dy+.23*ink))*land;
         raster.data[4*n]=8+color[0]*light;
         raster.data[4*n+1]=18+color[1]*light;
         raster.data[4*n+2]=29+color[2]*light;
@@ -79,7 +80,17 @@ window.PlanetSurface = (() => {
     const w=canvas.width, h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.drawImage(cache.get(id),0,0,w,h);
-    ctx.strokeStyle="rgba(225,239,248,.23)";
+    ctx.strokeStyle="rgba(213,233,255,.36)";
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    for (let x=0;x<w;x+=w/96) {
+      ctx.moveTo(x,0);ctx.lineTo(x,7);ctx.moveTo(x,h);ctx.lineTo(x,h-7);
+    }
+    for (let y=0;y<h;y+=h/48) {
+      ctx.moveTo(0,y);ctx.lineTo(7,y);ctx.moveTo(w,y);ctx.lineTo(w-7,y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle="rgba(200,225,245,.19)";
     ctx.lineWidth=1;
     ctx.beginPath();
     for(let i=1;i<12;i++){ const x=w*i/12; ctx.moveTo(x,0);ctx.lineTo(x,h); }

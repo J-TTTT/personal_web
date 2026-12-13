@@ -1,0 +1,86 @@
+/* Field journal — archive, reading view and writing desk */
+#chapter-journal {grid-column:1/-1}
+@media (min-width:880px) {
+  #chapter-journal .chapter-panel {display:grid;grid-template-columns:32% minmax(0,1fr)}
+}
+.sector-actions [data-journal=write] {display:inline-flex;align-items:center;gap:9px}
+.sector-actions [data-count] {margin-inline-start:5px;font: .85rem var(--font-mono);color:var(--accent)}
+.archive {margin-bottom:clamp(32px,5vw,68px)}
+.archive header,.journal-tools,.log-editor footer,#journal-editor header,.draft-list>div {
+  display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap
+}
+.archive .list-heading {margin:0}
+.archive header {margin-bottom:14px}
+.journal-tools {justify-content:flex-start;gap:8px}
+.journal-tools button,.draft-list .danger {font-size:.85rem;padding:8px 14px;border:1px solid var(--line);color:#c9d9ec;background:#11244266}
+.journal-tools button:hover {color:var(--accent);border-color:var(--accent)}
+.journal-tools .primary {background:var(--accent);color:#031325;font-weight:650}
+.journal-tools .primary:hover {background:#cafaFF;color:#051125}
+button.danger:hover {border-color:#ff919c;color:#ffb7bb}
+.journal-row {
+  display:grid;position:relative;grid-template-columns:minmax(125px,15%) minmax(0,1fr) auto;
+  align-items:center;gap:12px 3%;padding:24px clamp(18px,3vw,48px);border:1px solid var(--line);
+  background:linear-gradient(102deg,#0c1d35f5,#061124ed);overflow-wrap:anywhere
+}
+.journal-row+.journal-row {margin-top:10px}
+.journal-row::before {content:"";position:absolute;width:2px;height:34px;background:var(--accent);box-shadow:0 0 12px #52deff80}
+.journal-row time,.draft-list time {color:var(--accent);font:.95rem/1.4 var(--font-mono);letter-spacing:.06em}
+.journal-row time {border-inline-end:1px solid var(--line)}
+.post-meta {display:flex;flex-wrap:wrap;gap:8px 12px;color:#8fe4fa;align-items:center;font:.82rem/1.5 var(--sans);letter-spacing:.045em}
+.post-meta small {font-size:.72rem;padding:0 6px;border:1px solid #edc88d55;color:#f7d6a3}
+.journal-row h3 {font:620 clamp(1.1rem,1.6vw,1.35rem)/1.45 var(--font-display);margin:6px 0}
+.journal-row p {font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#adc1d8}
+.journal-row>span {color:var(--accent);font-size:1.3rem}
+.journal-row:hover,.journal-row:focus-visible {border-color:#7aeaffaa;background:linear-gradient(102deg,#103149fa,#0d1d34fa)}
+.journal-row:hover h3 {color:var(--accent)}
+.log-sheet,.log-preview,.draft-list {overflow-wrap:anywhere}
+.log-sheet .reading-strip,#journal-editor header {background:linear-gradient(100deg,#071528fa,#092e43a6),var(--star-field) center 56%/cover}
+.log-prose {font-size:clamp(1rem,1.25vw,1.125rem);line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7e5f5}
+body:has(#journal-editor[open]) {overflow:hidden}
+#journal-editor {
+  width:min(760px,94vw);max-height:94dvh;max-width:none;overscroll-behavior:contain;margin:auto;padding:0;
+  border:1px solid #80c8f66b;border-top:2px solid var(--accent);color:var(--text);background:#071224;
+  box-shadow:0 15px 120px #000a,0 0 54px #52cdff18;
+  --pad:clamp(16px,3vw,32px)
+}
+#journal-editor::backdrop {background:#010715b8;backdrop-filter:blur(7px)}
+#journal-editor header {padding:16px var(--pad);border-bottom:1px solid var(--line)}
+#journal-editor header button {font:300 28px/1 var(--sans);width:40px;height:40px;color:#c1d4e6}
+#journal-editor header button:hover {color:var(--accent);background:#9adfff12}
+.editor-code {font: .72rem/1.6 var(--font-mono);color:var(--accent);letter-spacing:.12em}
+#journal-editor h2 {font:640 1.4rem/1.4 var(--sans);margin-top:4px}
+.log-editor,.draft-list {padding:20px var(--pad) 24px}
+.log-fields,.log-attributes {display:grid;gap:14px}
+.log-attributes {grid-template-columns:1fr 1.3fr}
+.log-fields label {display:grid;gap:6px;color:#bdd2e8;font-size:.87rem;min-width:0}
+.log-fields input,.log-fields textarea {
+  min-width:0;width:100%;border:1px solid #729ac854;background:#040d1b;color:var(--text);
+  padding:10px 13px;font:1rem/1.5 var(--sans);border-radius:0
+}
+.log-fields input[name=title] {font-weight:600;font-size:1.15rem}
+.log-fields textarea {min-height:125px;height:clamp(140px,26dvh,370px);resize:vertical;line-height:1.85;display:block}
+.log-fields :is(input,textarea):focus {border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-1px}
+.log-preview {min-height:35dvh}
+.log-preview .log-prose {margin-top:20px}
+.log-note {font-size:.82rem;color:var(--muted);margin:14px 0 18px}
+.log-editor output {font-size:.8rem;color:var(--accent)}
+.draft-list>div {flex-wrap:nowrap;border-bottom:1px solid var(--line);padding:10px 0}
+.draft-list button:first-child {text-align:start;flex:1;min-width:0;padding:6px 0}
+.draft-list button:hover {color:var(--accent)}
+.draft-list strong {display:block}
+@media (max-width:660px) {
+  .journal-row {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:18px}
+  .journal-row time {border:none;grid-column:1/-1;font-size:.81rem}
+  .journal-row p {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .log-editor {padding-block:14px 18px}
+  .log-attributes {grid-template-columns:minmax(144px,1fr) minmax(0,1fr);gap:10px}
+  .log-fields input {padding-inline:8px}
+  .journal-tools button {padding:8px 10px}
+  .log-editor footer {gap:6px;justify-content:flex-end}
+  .log-editor .journal-tools {justify-content:flex-end}
+  .log-editor output:empty {display:none}
+}
+@media print {
+  .journal-tools {display:none}
+  .log-sheet .log-prose {color:black}
+}

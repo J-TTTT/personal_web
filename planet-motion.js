@@ -1,46 +1,25 @@
 // The guides and their planets share the same orthographic projection.
 window.PlanetMotion = (() => {
-  const skins = new Set(["ringed", "earth", "mars", "gas", "dunes", "binary", "volcanic"]);
+  const skins = new Set(["ringed", "earth", "mars", "gas", "frost", "aurora", "binary", "volcanic"]);
   let system = null, visible = false, motion = false;
 
   function layout() {
     if (!system?.isConnected || !system.clientWidth) return;
     const width = system.clientWidth, height = system.clientHeight;
     const rings = [...system.querySelectorAll(".world-orbit")];
-    const core = system.querySelector(".arrival-planet").offsetWidth * .36;
-    const occupied = [{x:0, y:0, halfWidth:core, halfHeight:core}];
-    for (const [index, orbit] of rings.entries()) {
-      const band = Number(orbit.dataset.band);
-      const oldRadius = width * (.25 + .10*band);
-      const oldMinor = height * (.24 + .12*band);
-      const inclination = 2 * Math.acos(Math.min(1, oldMinor/oldRadius));
-      const research = system.dataset.sector === "research";
-      const radius = width * (research ? .17 + .22*band : .30 + (band-.5)*.10*1.25);
-      // Keep the four research paths nested and legible even on narrow screens.
-      const projected = research ? -radius*(.64-.08*band) : radius*Math.cos(inclination);
-      orbit.style.setProperty("--rx", radius + "px");
-      orbit.style.setProperty("--ry", Math.abs(projected) + "px");
-      orbit.style.setProperty("--orbit-sign", projected < 0 ? -1 : 1);
-      // Ellipses can appear nearly edge-on. Choose an entry position with room
-      // for its label, including when reduced motion freezes this arrangement.
-      const link = orbit.querySelector("a"), label = link.querySelector(".world-label");
-      const halfWidth = Math.max(link.offsetWidth, label.offsetWidth)/2;
-      const halfHeight = (link.offsetWidth + label.offsetHeight)/2;
-      const roll = parseFloat(orbit.style.getPropertyValue("--roll")) * Math.PI/180;
-      let best = null;
-      for (let step = 0; step < 48; step++) {
-        const angle = 2*Math.PI*(index/rings.length + step/48);
-        const u = radius*Math.cos(angle), v = projected*Math.sin(angle);
-        const x = u*Math.cos(roll) - v*Math.sin(roll);
-        const y = u*Math.sin(roll) + v*Math.cos(roll) + label.offsetHeight/2;
-        const score = Math.min(...occupied.map(box => Math.max(
-          Math.abs(x-box.x)/(halfWidth+box.halfWidth),
-          Math.abs(y-box.y)/(halfHeight+box.halfHeight)
-        )));
-        if (!best || score > best.score) best = {score, angle, x, y, halfWidth, halfHeight};
-      }
-      link.style.setProperty("--start", best.angle + "rad");
-      occupied.push(best);
+    const compact = width < 420;
+    const mid = rings.length === 1 ? .65 : .5;
+    // The moons share an orbital period. Stagger their starting angles and
+    // keep enough clearance for the central planet throughout a revolution.
+    const start = [0, 0, -.34, -.32, -.7, -.42, -.14, -.28][rings.length] || 0;
+    for (const [i, orbit] of rings.entries()) {
+      const band = Number(orbit.dataset.band)-mid;
+      const rx = Math.min(width*(.35+.075*band), width*.5-(compact?38:58));
+      const ry = Math.min(height*.5-(compact?51:63),height*(.305+.065*band));
+      orbit.style.setProperty("--rx",rx+"px");
+      orbit.style.setProperty("--ry",ry+"px");
+      const link = orbit.querySelector("a");
+      link.style.setProperty("--start", (start+2*Math.PI*i/rings.length)+"rad");
     }
   }
 
@@ -48,7 +27,7 @@ window.PlanetMotion = (() => {
     if (!system) return;
     for (const video of system.querySelectorAll(".planet-spin")) {
       if (motion && visible && !document.hidden) {
-        video.playbackRate = video.closest(".arrival-planet") ? .65 : .85;
+        video.playbackRate = video.closest(".arrival-planet") ? .72 : .88;
         video.play().catch(() => {}); // The painted still is the autoplay fallback.
       } else {
         video.pause();
@@ -71,7 +50,7 @@ window.PlanetMotion = (() => {
   return {
     texture(type) {
       return skins.has(type)
-        ? `<video class="planet-spin" src="./art/spin-${type}.mp4" preload="none" muted loop playsinline disablepictureinpicture tabindex="-1"></video>`
+        ? `<video class="planet-spin" src="./art/world-${type}.mp4?v=light1" preload="none" muted loop playsinline disablepictureinpicture tabindex="-1"></video>`
         : "";
     },
     mount(next) {

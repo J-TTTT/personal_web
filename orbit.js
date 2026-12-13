@@ -5,7 +5,7 @@ window.makeUniverse = function (sectors, clouds) {
   const rand = (a, b) => a + Math.random() * (b - a);
 
   let W = innerWidth, H = innerHeight, DPR = Math.min(devicePixelRatio || 1, 2);
-  let cx = W / 2, cy = H / 2, K = 1;
+  let cx = W / 2, cy = H / 2;
   const mouse = { x: W / 2, y: H / 2, sx: 0, sy: 0 };
 
   /* =======================================================
@@ -57,7 +57,7 @@ window.makeUniverse = function (sectors, clouds) {
     const n2 = Math.round((bw * bh) / 1400);
     for (let i = 0; i < n2; i++) {
       b.fillStyle = `rgba(${STAR_COLORS[i % 5]},${rand(0.1, 0.6)})`;
-      const s = Math.random() < 0.97 ? rand(0.4, 1) : rand(1.2, 1.8);
+      const s = Math.random() < 0.97 ? rand(0.4, 1) : rand(.96, 1.4);
       b.beginPath();
       b.arc(rand(0, bw), rand(0, bh), s, 0, Math.PI * 2);
       b.fill();
@@ -99,7 +99,7 @@ window.makeUniverse = function (sectors, clouds) {
       const px = mouse.sx * depth * 60, py = mouse.sy * depth * 60;
       const x = cx + s.x * k - px, y = cy + s.y * k - py;
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) { Object.assign(s, newStar(false)); continue; }
-      const size = Math.max(0.35, depth * 2.3);
+      const size = Math.max(0.35, depth * 1.95);
       const alpha = clamp(depth * 1.2, 0.1, 1) * (0.65 + 0.35 * Math.sin(t * 0.002 + s.tw));
       if (streak) {
         const k2 = fl / (s.z + warp.speed * 2.2);
@@ -139,79 +139,54 @@ window.makeUniverse = function (sectors, clouds) {
   const stage = $(".map-stage");
   const system = $("#system");
   const sun = $("#sun");
-  sun.querySelector(".origin-nebula").style.backgroundImage = `url("./art/nebula-${clouds.profile.image}.webp")`;
-  const nodes = sectors.map((sector, index) => {
-    const guide = document.createElement("div");
-    guide.className = "home-orbit";
-    guide.setAttribute("aria-hidden","true");
-    guide.style.setProperty("--orbit-color",sector.color);
-    guide.innerHTML = '<i class="far-arc"></i><i class="near-arc"></i>';
-    system.append(guide);
+  const paths = system.querySelector(".paths");
+  // One angular velocity preserves the spacing of all eight destinations.
+  // Use a slightly different ellipse for each group and keep labels facing the reader.
+  const orbits = new Map([["research",0],["research-log",1],["projects",2],
+    ["work",3],["social",4],["journal",5],["hobbies",6],["browse",7]]);
+  const lanes = [1.01, .89, 1.055];
+  const nodes = sectors.map(sector => {
     const anchor = document.createElement("a");
     anchor.href = "#" + sector.id;
     anchor.className = "planet-wrap";
     anchor.style.setProperty("--c", sector.color);
-    const cloud = document.createElement("span");
-    cloud.className = "nebula-image";
-    cloud.setAttribute("aria-hidden","true");
-    cloud.style.backgroundImage = `url("./art/nebula-${clouds[sector.id].image}.webp")`;
-    anchor.title = clouds[sector.id].object;
-    anchor.append(cloud);
-    anchor.insertAdjacentHTML("beforeend", '<span class="planet-label"><span class="zh"></span></span>');
+    anchor.style.setProperty("--sprite",clouds[sector.id].sprite);
+    anchor.innerHTML = '<span class="nebula-image" aria-hidden="true"></span><span class="planet-label" dir="auto"><span class="zh"></span></span>';
     system.append(anchor);
-    const fraction = sectors.length > 1 ? index / (sectors.length-1) : .5;
-    // Stagger neighboring rings so their entries start on different sides of the core.
-    return {sector, guide, anchor, fraction, period:88 + 48*fraction, phase:(30 + 140*index)*Math.PI/180};
+    const index = orbits.get(sector.id);
+    return {sector, anchor, lane:lanes[index%3], phase:Math.PI*(1.25+2*index/sectors.length)};
   });
   let active = true, motion = true, inView = true, flight = false, frame = 0, last = 0, nextMeteor = 0;
-  let outerRadius, focalLength, framing = 1, viewPitch = 0, viewRoll = 0, targetPitch = 0, targetRoll = 0;
-  const pitchTravel = .12, rollTravel = .10;
-  function project(radius, phase, pitch, roll) {
-    const x = radius * Math.cos(phase), along = radius * Math.sin(phase);
-    const y = along * Math.cos(pitch), z = along * Math.sin(pitch);
-    const scale = focalLength / (focalLength - z);
-    return {x:scale*(x*Math.cos(roll) - y*Math.sin(roll)), y:scale*(x*Math.sin(roll) + y*Math.cos(roll)), z, scale};
-  }
-  function fitOrbits() {
-    // Frame a full revolution once per layout, including the camera's pointer travel.
-    let fit = 1;
-    for (const node of nodes) {
-      const label = node.anchor.querySelector(".planet-label");
-      const halfWidth = Math.max(node.size, label.offsetWidth) / 2;
-      const below = Math.max(node.size/2, label.offsetTop + label.offsetHeight - node.size/2);
-      for (const pitch of [-pitchTravel, 0, pitchTravel]) {
-        for (const roll of [-rollTravel, 0, rollTravel]) {
-          for (let step = 0; step < 48; step++) {
-            const p = project(node.radius, step*Math.PI/24, node.pitch+pitch, node.roll+roll);
-            const roomX = (p.x < 0 ? cx : W-cx) - halfWidth*p.scale - 4;
-            const roomY = (p.y < 0 ? cy-node.size/2*p.scale : H-cy-below*p.scale) - 4;
-            if (p.x) fit = Math.min(fit, roomX/Math.abs(p.x));
-            if (p.y) fit = Math.min(fit, roomY/Math.abs(p.y));
-          }
-        }
-      }
-    }
-    framing = Math.max(.01, fit);
-    system.style.setProperty("--orbit-framing",framing);
+  let rx, ry, tilt, angle = 0, coreSize;
+  function drawGuides() {
+    const rings = lanes.map((lane,i) => {
+      const x = rx*lane, y = ry*lane;
+      const pins = [i*2+.5,i*2+2.75].map(a =>
+        `<circle cx="${x*Math.cos(a)}" cy="${y*Math.sin(a)}" r="2.1"/>`).join("");
+      return `<ellipse rx="${x}" ry="${y}" class="lane-${i}"/>`+pins;
+    });
+    paths.innerHTML = `<g transform="translate(${cx} ${cy}) rotate(${tilt*180/Math.PI})">
+      ${rings.join("")}<ellipse rx="${rx*.72}" ry="${ry*.72}" class="dots"/>
+      <path d="M ${-rx*1.1} 0 h 14 M ${rx*1.1} 0 h -14 M0 ${-ry*1.1} v 11 M0 ${ry*1.1} v -11"/>
+    </g>`;
   }
   function place(dt) {
-    const stable = flight || system.querySelector(".planet-wrap:is(:hover,:focus-visible)");
-    if (dt && !stable && (Math.abs(targetPitch-viewPitch) + Math.abs(targetRoll-viewRoll) > .0002)) {
-      const weight = 1 - Math.exp(-5*dt);
-      viewPitch += (targetPitch-viewPitch)*weight;
-      viewRoll += (targetRoll-viewRoll)*weight;
-      system.style.setProperty("--view-pitch",viewPitch+"rad");
-      system.style.setProperty("--view-roll",viewRoll+"rad");
+    const stable = flight || system.querySelector("a:is(:hover,:focus-visible)");
+    if (!stable) {
+      angle += dt * 2*Math.PI / 210;
+      const dx = motion ? mouse.sx * Math.min(20,W*.02) : 0;
+      const dy = motion ? mouse.sy * 14 : 0;
+      system.style.translate = dx+"px "+dy+"px";
     }
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
     for (const node of nodes) {
-      if (!stable) node.phase += dt * 2*Math.PI/node.period;
-      // The guide uses the same perspective, roll and pitch in CSS. The nebula faces the viewer.
-      const {x,y,z,scale} = project(node.radius, node.phase, node.pitch+viewPitch, node.roll+viewRoll);
-      node.x = cx + framing*x;
-      node.y = cy + framing*y;
-      node.anchor.style.transform = `translate(${node.x-node.size/2}px,${node.y-node.size/2}px) scale(${scale})`;
-      node.anchor.style.zIndex = String((z >= 0 ? 17 : 14) + Math.trunc(10*z/outerRadius));
-      node.anchor.style.setProperty("--cloud-light",(.98 + .34*z/outerRadius).toFixed(3));
+      const a = angle+node.phase, z = Math.sin(a);
+      const u = rx*node.lane*Math.cos(a), v = ry*node.lane*z;
+      node.x = cx + u*cos - v*sin;
+      node.y = cy + u*sin + v*cos;
+      const d = node.size/2;
+      node.anchor.style.transform = `translate3d(${node.x-d}px,${node.y-d}px,0)`;
+      node.anchor.style.setProperty("--depth", (1 + .095*z).toFixed(3));
     }
   }
   function layout() {
@@ -220,32 +195,24 @@ window.makeUniverse = function (sectors, clouds) {
     DPR = Math.min(devicePixelRatio || 1, 2);
     cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
     const small = W <= 760;
-    cx = W * (small ? .5 : .65);
-    cy = H * .445;
-    const referenceRadius = Math.min(W * (small ? .395 : .26), (W*(small ? .5 : .317)-(small ? 46 : 72))*.955, H*.63, 500);
-    const radiusSpan = referenceRadius * (small ? .35 : .50) * 1.5;
-    const innerRadius = referenceRadius * (small ? .48 : .30);
-    outerRadius = innerRadius + radiusSpan;
-    focalLength = outerRadius * 3.35;
-    const pitch = Math.acos(Math.min(small ? .78 : .62, H*.26/referenceRadius));
-    system.style.setProperty("--orbit-x",cx+"px");
-    system.style.setProperty("--orbit-y",cy+"px");
-    system.style.setProperty("--focal-length",focalLength+"px");
-    K = clamp(referenceRadius / 410, .58, 1.3);
-    const diameter = small ? Math.min(W*.215,H*.26) : 172*K;
-    sun.style.width = sun.style.height = diameter + "px";
-    sun.style.transform = `translate(${cx - diameter / 2}px,${cy - diameter / 2}px)`;
+    cx = W * (small ? .5 : .672);
+    cy = H * (small ? .43 : .469);
+    mouse.x = cx; mouse.y = cy;
+    tilt = small ? -.085 : -.135;
+    const maxLabel = Math.max(...nodes.map(n=>n.anchor.querySelector(".planet-label").offsetWidth));
+    const unit = small ? clamp(Math.min(W*.144,H*.144),44,79)
+                       : clamp(Math.min(W*.072,H*.166),60,152);
+    rx = Math.min(W*(small ? .38 : .248), (W-cx-Math.max(maxLabel,unit)/2-12)/1.065, H*.76);
+    ry = Math.min(H*(small ? .317 : .333), rx*(small ? 1.21 : .86));
+    coreSize = Math.min(rx*1.31, ry*1.99);
+    sun.style.width = coreSize+"px";
+    sun.style.height = coreSize*.56+"px";
+    sun.style.transform = `translate(${cx-coreSize*.5}px,${cy-coreSize*.28}px)`;
     for (const node of nodes) {
-      node.radius = innerRadius + radiusSpan*node.fraction;
-      node.pitch = pitch + (node.fraction-.5)*.24*3;
-      node.roll = -.135 + (node.fraction-.5)*.37*3;
-      node.guide.style.setProperty("--diameter",2*node.radius+"px");
-      node.guide.style.setProperty("--pitch",node.pitch+"rad");
-      node.guide.style.setProperty("--roll",node.roll+"rad");
-      node.size = small ? clamp(node.sector.size+4,46,Math.min(64,H*.19)) : (node.sector.size+42)*K;
-      node.anchor.style.width = node.anchor.style.height = node.size + "px";
+      node.size = unit*(.84+node.sector.size/295);
+      node.anchor.style.width = node.anchor.style.height = node.size+"px";
     }
-    fitOrbits();
+    drawGuides();
     if (ctx) { buildBackdrop(); initStars(); drawStars(performance.now(), 0); }
     place(0);
   }
@@ -269,10 +236,8 @@ window.makeUniverse = function (sectors, clouds) {
     if (!motion || event.pointerType === "touch") return;
     const rect = stage.getBoundingClientRect();
     mouse.x = event.clientX - rect.left; mouse.y = event.clientY - rect.top;
-    targetPitch = clamp(2*(mouse.y-cy)/H,-1,1)*pitchTravel;
-    targetRoll = clamp(2*(mouse.x-cx)/W,-1,1)*rollTravel;
   });
-  stage.addEventListener("pointerleave",() => {targetPitch = 0; targetRoll = 0;});
+  stage.addEventListener("pointerleave",() => {mouse.x = cx; mouse.y = cy;});
   new ResizeObserver(layout).observe(stage);
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;

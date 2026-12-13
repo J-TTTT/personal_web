@@ -10,12 +10,13 @@
   const tracks = ["ai", "vision", "embodied", "neuro"];
   const trackLooks = {ai:"ringed", vision:"earth", embodied:"mars", neuro:"binary"};
   const types = {
-    "research-log": { kind:"study", key:"study", art:"research-veil", object:"veilName", layout:"studies", color:"#a7cde6" },
-    research: { kind:"topic", key:"topic", art:"research-veil", object:"veilName", layout:"cards", color:"#c8afed" },
-    projects: { kind:"project", key:"project", art:"project-spiral", object:"spiralName", layout:"projects", color:"#e8c19e" },
-    work: { kind:"work", key:"work", art:"work-edge", object:"diskName", layout:"timeline", color:"#efb082" },
-    social: { kind:"social", key:"social", art:"community-cluster", object:"clusterName", layout:"timeline", color:"#95d8dd" },
-    hobbies: { kind:"interest", key:"interest", art:"interest-milkyway", object:"milkyName", layout:"interests", color:"#c7b9ec" }
+    journal: { kind:"post", key:"journalTitle", art:"sky", layout:"journal", color:"#7aeaff" },
+    "research-log": { kind:"study", key:"study", art:"research-veil", object:"veilName", layout:"studies", color:"#72daff" },
+    research: { kind:"topic", key:"topic", art:"research-veil", object:"veilName", layout:"cards", color:"#c4a3ff" },
+    projects: { kind:"project", key:"project", art:"project-spiral", object:"spiralName", layout:"projects", color:"#ffcc80" },
+    work: { kind:"work", key:"work", art:"work-edge", object:"diskName", layout:"timeline", color:"#ff976b" },
+    social: { kind:"social", key:"social", art:"community-cluster", object:"clusterName", layout:"timeline", color:"#63efce" },
+    hobbies: { kind:"interest", key:"interest", art:"interest-milkyway", object:"milkyName", layout:"interests", color:"#ff9fc8" }
   };
   const sectors = demo.sectors.filter(s => types[s.id]).map(s => ({...s, ...types[s.id]}));
   const origin = {id:"profile", key:"about", en:"Profile", art:"deep-field", color:"#abc4ef", type:"binary"};
@@ -23,6 +24,7 @@
   const browsePortal = {id:"browse", key:"overview", size:48, color:"#e5cc98"};
   const homePortals = [...sectors, browsePortal];
   const clouds = {
+    journal: {object:"AURORA"},
     profile: {image:"heic0515a", object:"M1", credit:"NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)"},
     "research-log": {image:"heic1520a", object:"NGC 6960", credit:"NASA, ESA, Hubble Heritage Team"},
     research: {image:"heic0414a", object:"NGC 6543", credit:"ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA)"},
@@ -32,11 +34,22 @@
     hobbies: {image:"heic0910h", object:"NGC 6302", credit:"NASA, ESA and the Hubble SM4 ERO Team"},
     browse: {image:"heic1501a", object:"M16", credit:"NASA, ESA/Hubble and the Hubble Heritage Team"}
   };
+  // The atlas is an illustration. Its catalogue references remain attached to
+  // the original photographs in the overview, not the fictional worlds.
+  const sceneFor = s => clouds[s.id].image ? "./art/nebula-" + clouds[s.id].image + ".webp" : "./art/sky.webp";
+  const sprites = {
+    journal:"100% 100%",
+    "research-log":"0 0", research:"50% 0", projects:"100% 0",
+    work:"0 50%", social:"50% 50%", hobbies:"100% 50%", browse:"50% 100%"
+  };
+  for (const [id, sprite] of Object.entries(sprites)) clouds[id].sprite = sprite;
+  const sectorCode = sector => String(allSectors.indexOf(sector)).padStart(2,"0");
   const sectorById = new Map(allSectors.map(s => [s.id,s]));
   const labels = {
+    journalTitle:["星际日志","星際日誌","Field journal","Diário de bordo","Diario de a bordo","Carnet de bord","항해 일지","航海日誌","سجل الرحلات","Бортовой журнал","Bordbuch"],
+    journal:["写下实验台边的发现、项目里的弯路，还有抬头看星星的夜晚。","寫下實驗桌邊的發現、專案裡的彎路，還有抬頭看星星的夜晚。","Lab discoveries, lessons from projects and nights under the stars.","Descobertas no laboratório, lições de projetos e noites sob as estrelas.","Hallazgos, lecciones de proyectos y noches bajo las estrellas.","Découvertes au labo, retours de projets et nuits à la belle étoile.","실험실의 발견, 프로젝트에서 배운 것들, 별을 보던 밤.","実験の発見、プロジェクトの学び、星を眺めた夜の記録。","اكتشافات من المختبر ودروس من المشاريع وليالٍ تحت النجوم.","Находки в лаборатории, опыт проектов и ночи под звёздами.","Entdeckungen im Labor, Projekterfahrungen und Nächte unter den Sternen."],
     orbitGuides:["显示轨道线","顯示軌道線","Show orbit paths","Mostrar órbitas","Mostrar órbitas","Afficher les orbites","궤도선 표시","軌道線を表示","إظهار مسارات المدارات","Показать орбиты","Umlaufbahnen anzeigen"],
     credits:["天文影像来源","天文影像來源","Astronomical image credits","Créditos das imagens astronômicas","Créditos de las imágenes astronómicas","Crédits des images astronomiques","천체 사진 출처","天体画像の出典","مصادر الصور الفلكية","Источники астрономических снимков","Bildnachweise der Himmelsaufnahmen"],
-    crab:["蟹状星云","蟹狀星雲","Crab Nebula","Nebulosa do Caranguejo","Nebulosa del Cangrejo","Nébuleuse du Crabe","게 성운","かに星雲","سديم السرطان","Крабовидная туманность","Krebsnebel"],
     browse:["向下浏览","向下瀏覽","Browse below","Explorar abaixo","Explorar más abajo","Parcourir plus bas","아래로 둘러보기","下にスクロール","تصفح بالأسفل","Листать дальше","Weiter unten stöbern"],
     overview:["板块概览","板塊概覽","Section overview","Visão geral","Vista general","Vue d’ensemble","섹션 개요","セクション一覧","نظرة عامة","Обзор разделов","Bereichsübersicht"],
     surface:["星球地图","星球地圖","Planetary map","Mapa do planeta","Mapa del planeta","Carte de la planète","행성 지도","惑星地図","خريطة الكوكب","Карта планеты","Planetenkarte"],
@@ -48,12 +61,12 @@
     play:["开启动画","開啟動畫","Enable motion","Ativar animação","Activar animación","Activer les animations","동작 켜기","動きを有効にする","تشغيل الحركة","Включить движение","Animation aktivieren"],
     related:["继续探索","繼續探索","Explore further","Explorar mais","Seguir explorando","Poursuivre la lecture","이어서 살펴보기","続けて読む","استكشف المزيد","Читайте дальше","Weiter erkunden"],
     source:["网站源码","網站原始碼","Website source","Código do site","Código del sitio","Code source du site","사이트 소스","サイトのソース","مصدر الموقع","Исходный код сайта","Quellcode der Website"],
-    "research-log":["从一个问题开始，记录实验设计和对照结果。","從一個問題開始，記錄實驗設計和對照結果。","Experiments, controls and the questions behind them.","Experimentos, controles e as perguntas que os motivam.","Experimentos, controles y las preguntas que los motivan.","Des expériences, leurs témoins et les questions de départ.","질문에서 출발하는 실험 설계와 비교 기록.","問いから始まる実験設計と比較の記録。","التجارب ومجموعات المقارنة والأسئلة التي تنطلق منها.","Эксперименты, контрольные сравнения и исходные вопросы.","Experimente, Vergleiche und die Fragen dahinter."],
-    research:["按方向探索研究问题，以及可以怎样验证它们。","依方向探索研究問題，以及可以如何驗證它們。","Explore research questions by field and ways to test them.","Explore questões por área e formas de testá-las.","Explora preguntas por área y maneras de comprobarlas.","Parcourez les questions par domaine et les moyens de les tester.","분야별 연구 질문과 검증 방법을 살펴본다.","分野ごとの研究課題と検証方法をたどる。","استكشف أسئلة البحث حسب المجال وطرق اختبارها.","Вопросы по направлениям и способы их проверить.","Forschungsfragen nach Gebiet und Möglichkeiten, sie zu prüfen."],
-    projects:["从三维重建到机器人抓取，打开项目查看方法与演示。","從三維重建到機器人抓取，開啟專案查看方法與展示。","From 3D reconstruction to robot grasping, explore methods and demos.","Da reconstrução 3D à preensão robótica, explore métodos e demonstrações.","De la reconstrucción 3D al agarre robótico, explora los métodos y las demos.","De la reconstruction 3D à la préhension robotique, découvrez méthodes et démos.","3D 재구성에서 로봇 파지까지 방법과 데모를 살펴본다.","3D再構成からロボット把持まで、手法とデモを探る。","من إعادة البناء ثلاثي الأبعاد إلى قبض الروبوت، استكشف الأساليب والعروض.","От трёхмерной реконструкции до захвата предметов — методы и демонстрации.","Von 3D-Rekonstruktion bis Robotergreifen: Methoden und Demos."],
-    work:["工作中的任务、协作与交接记录。","工作中的任務、協作與交接記錄。","Tasks, collaboration and handovers.","Tarefas, colaboração e transições.","Tareas, colaboración y entregas.","Missions, collaborations et transmissions.","업무, 협업, 인수인계 기록.","仕事、協働、引き継ぎの記録。","المهام والتعاون وتسلّم العمل.","Задачи, сотрудничество и передача работы.","Aufgaben, Zusammenarbeit und Übergaben."],
-    social:["读书会、学术交流与社区活动。","讀書會、學術交流與社群活動。","Reading groups, academic exchange and community activities.","Grupos de leitura, intercâmbio acadêmico e atividades comunitárias.","Grupos de lectura, intercambio académico y comunidad.","Clubs de lecture, échanges et activités collectives.","독서 모임, 학술 교류와 지역 활동.","読書会、学術交流、コミュニティ活動。","حلقات القراءة والتبادل الأكاديمي والأنشطة المجتمعية.","Семинары, научное общение и общественная деятельность.","Lesekreise, wissenschaftlicher Austausch und Gemeinschaft."],
-    hobbies:["夜空观测、速写和科幻阅读。","夜空觀測、速寫和科幻閱讀。","Night-sky observations, sketches and science fiction.","Observação do céu, esboços e ficção científica.","Observación del cielo, bocetos y ciencia ficción.","Observations du ciel, croquis et science-fiction.","밤하늘 관측, 스케치와 공상 과학 소설.","夜空の観察、スケッチ、SF読書。","رصد السماء والرسم والخيال العلمي.","Наблюдения за небом, зарисовки и фантастика.","Himmelsbeobachtungen, Skizzen und Science-Fiction."]
+    "research-log":["遮住星空背景，或让相机沿轨道转过一个角度。两组对照实验，追踪图像识别的变化。","從一個問題開始，記錄實驗設計和對照結果。","Experiments, controls and the questions behind them.","Experimentos, controles e as perguntas que os motivam.","Experimentos, controles y las preguntas que los motivan.","Des expériences, leurs témoins et les questions de départ.","질문에서 출발하는 실험 설계와 비교 기록.","問いから始まる実験設計と比較の記録。","التجارب ومجموعات المقارنة والأسئلة التي تنطلق منها.","Эксперименты, контрольные сравнения и исходные вопросы.","Experimente, Vergleiche und die Fragen dahinter."],
+    research:["从环形山的三维重建到机械臂的采样动作，沿四条轨道探索感知与智能。","依方向探索研究問題，以及可以如何驗證它們。","Explore research questions by field and ways to test them.","Explore questões por área e formas de testá-las.","Explora preguntas por área y maneras de comprobarlas.","Parcourez les questions par domaine et les moyens de les tester.","분야별 연구 질문과 검증 방법을 살펴본다.","分野ごとの研究課題と検証方法をたどる。","استكشف أسئلة البحث حسب المجال وطرق اختبارها.","Вопросы по направлениям и способы их проверить.","Forschungsfragen nach Gebiet und Möglichkeiten, sie zu prüfen."],
+    projects:["扫描一张桌子的点云，重建桌上的物体，再让机器人试着抓住它。","從三維重建到機器人抓取，開啟專案查看方法與展示。","From 3D reconstruction to robot grasping, explore methods and demos.","Da reconstrução 3D à preensão robótica, explore métodos e demonstrações.","De la reconstrucción 3D al agarre robótico, explora los métodos y las demos.","De la reconstruction 3D à la préhension robotique, découvrez méthodes et démos.","3D 재구성에서 로봇 파지까지 방법과 데모를 살펴본다.","3D再構成からロボット把持まで、手法とデモを探る。","من إعادة البناء ثلاثي الأبعاد إلى قبض الروبوت، استكشف الأساليب والعروض.","От трёхмерной реконструкции до захвата предметов — методы и демонстрации.","Von 3D-Rekonstruktion bis Robotergreifen: Methoden und Demos."],
+    work:["从观测站换班到影像复核，记录任务里的分工，也记录怎样把实验交给下一位同伴。","工作中的任務、協作與交接記錄。","Tasks, collaboration and handovers.","Tarefas, colaboração e transições.","Tareas, colaboración y entregas.","Missions, collaborations et transmissions.","업무, 협업, 인수인계 기록.","仕事、協働、引き継ぎの記録。","المهام والتعاون وتسلّم العمل.","Задачи, сотрудничество и передача работы.","Aufgaben, Zusammenarbeit und Übergaben."],
+    social:["从一张观测图开始，交换对深空影像的解读，留下下一次共读的问题。","讀書會、學術交流與社群活動。","Reading groups, academic exchange and community activities.","Grupos de leitura, intercâmbio acadêmico e atividades comunitárias.","Grupos de lectura, intercambio académico y comunidad.","Clubs de lecture, échanges et activités collectives.","독서 모임, 학술 교류와 지역 활동.","読書会、学術交流、コミュニティ活動。","حلقات القراءة والتبادل الأكاديمي والأنشطة المجتمعية.","Семинары, научное общение и общественная деятельность.","Lesekreise, wissenschaftlicher Austausch und Gemeinschaft."],
+    hobbies:["在屋檐下追踪星星的移动，在科幻小说里想象另一片夜空。","夜空觀測、速寫和科幻閱讀。","Night-sky observations, sketches and science fiction.","Observação do céu, esboços e ficção científica.","Observación del cielo, bocetos y ciencia ficción.","Observations du ciel, croquis et science-fiction.","밤하늘 관측, 스케치와 공상 과학 소설.","夜空の観察、スケッチ、SF読書。","رصد السماء والرسم والخيال العلمي.","Наблюдения за небом, зарисовки и фантастика.","Himmelsbeobachtungen, Skizzen und Science-Fiction."]
   };
   function stored(key) {try {return localStorage.getItem(key);} catch {return null;}}
   function remember(key, value) {try {localStorage.setItem(key, value);} catch {}}
@@ -63,7 +76,16 @@
   const tr = value => NotebookSample.dictionary.get(value)?.[index(lang)] ?? value ?? "";
   const link = (sector, entry) => "#" + sector.id + (entry ? "/" + encodeURIComponent(entry.id) : "");
   const sectionName = id => t(id === browsePortal.id ? browsePortal.key : sectorById.get(id).key);
-  const sectionEntries = sector => catalog.entries.filter(entry => entry.kind === sector.kind);
+  const journal = createJournal({
+    esc, language: () => index(lang), published: catalog.entries.filter(e => e.kind === "post"),
+    onChange(hash) {
+      homeOverview();
+      chosenPlace.delete("journal");
+      if (location.hash === hash) render();
+      else location.hash = hash;
+    }
+  });
+  const sectionEntries = sector => sector.id === "journal" ? journal.entries() : catalog.entries.filter(entry => entry.kind === sector.kind);
   function isSample(entry) {
     const sample = samples.get(entry.id);
     return sample && ["kind","track","title","summary","detail","period"].every(k => entry[k] === sample[k]);
@@ -98,7 +120,7 @@
   function motionControl() {
     const enabled = moves();
     document.body.classList.toggle("still", !enabled);
-    $("motion").innerHTML = '<span aria-hidden="true">' + (enabled ? "Ⅱ" : "▷") + '</span><span class="motion-word">' + esc(t(enabled ? "pause" : "play")) + '</span>';
+    $("motion").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (enabled ? '<path d="M8 5v14m8-14v14" stroke-width="2.6"/>' : '<path d="M7 4l12 8-12 8z"/>') + '</svg><span class="motion-word">' + esc(t(enabled ? "pause" : "play")) + '</span>';
     $("motion").setAttribute("aria-label", t(enabled ? "pause" : "play"));
     universe.setMotion(enabled);
     PlanetMotion.setMotion(enabled);
@@ -114,6 +136,15 @@
   };
   media.addEventListener("change",motionControl);
   $("language").innerHTML = languages.map(([code,name]) => `<option value="${code}">${esc(name)}</option>`).join("");
+  function updateClock() {
+    const now = new Date().toISOString();
+    $("utc").dateTime = now;
+    $("utc").textContent = "UTC  " + now.slice(11,19);
+  }
+  updateClock();
+  setInterval(() => { if (!document.hidden && !$("home").hidden && moves()) updateClock(); },1000);
+  $("orbit-guides").checked = stored("atlas-orbits") !== "off";
+  $("orbit-guides").onchange = e => remember("atlas-orbits",e.target.checked ? "on" : "off");
   function chrome() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -124,18 +155,21 @@
     $("home-kicker").textContent = t("profile");
     $("home-title").textContent = profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
     $("home-intro").textContent = tr(profile.intro);
-    $("explore").innerHTML = esc(t("explore")) + ' <span aria-hidden="true">→</span>';
-    $("browse-link").innerHTML = esc(t("browse")) + ' <span aria-hidden="true">↓</span>';
+    $("explore").innerHTML = esc(t("explore")) + ' <svg aria-hidden="true" viewBox="0 0 28 20"><path d="M1 10h24m-8-8 8 8-8 8"/></svg>';
+    $("browse-link").innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 24"><rect x="3.5" y="1" width="13" height="21" rx="6.5"/><path d="M10 6v4"/></svg>' + esc(t("browse"));
     $("skip").textContent = t("skip");
     $("skip").onclick = ev => { ev.preventDefault(); $("page").focus(); };
     $("dock").setAttribute("aria-label",t("mapLabel"));
-    const sectorCard = s => `<a href="${link(s)}" style="--c:${s.color}"><small lang="en">${esc(s.en)}</small><strong>${esc(t(s.key))}</strong></a>`;
+    const codes = ["FIELDS","RESULTS","CAREER","PROJECTS","COMMUNITY","INTERESTS","JOURNAL"];
+    const sectorCard = (s,i) => `<a href="${link(s)}" style="--c:${s.color}">
+      <span aria-hidden="true" class="nav-world planet t-${s.type}"></span>
+      <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[i]}</small><strong>${esc(t(s.key))}</strong></span></a>`;
     $("dock").innerHTML = sectors.map(sectorCard).join("");
     $("sector-nav").setAttribute("aria-label", t("overview"));
     $("sector-nav").innerHTML = sectors.map(sectorCard).join("");
     homeOverview();
     universe.labels(sectionName);
-    $("sun").title = t("crab") + " · M1";
+    $("sun").title = t("about");
     motionControl();
   }
   function parse() {
@@ -157,6 +191,14 @@
   }
   function imageFor(entry, sector) {
     if (hasDemo(entry)) return "./art/cloud-slice.webp";
+    const covers = {
+      "atlas-example-handoff": "nebula-heic1518a",
+      "atlas-example-community":"nebula-heic1608a",
+      "atlas-example-sky-sketch":"sky",
+      "atlas-example-background":"deep-field",
+      "atlas-example-view-study":"diagram-orbit"
+    };
+    if (isSample(entry) && covers[entry.id]) return "./art/" + covers[entry.id] + (covers[entry.id].startsWith("diagram-")?".svg":".webp");
     if (entry.kind === "interest" && isSample(entry)) {
       if (entry.id === "atlas-example-sky") return "./art/deep-field.webp";
       if (entry.id === "atlas-example-fiction") return "./art/project-spiral.webp";
@@ -166,17 +208,18 @@
   }
   function homeOverview() {
     const sections = sectors.map(s => {
-      const rows = sectionEntries(s).map((entry,i) => `<li><a href="${esc(link(s,entry))}">
+      const entries = sectionEntries(s);
+      const rows = (s.id === "journal" ? entries.slice(0,3) : entries).map((entry,i) => `<li><a href="${esc(link(s,entry))}">
         <span class="overview-row-title">${esc(tr(entry.title))}</span>${entry.period ? `<small>${esc(tr(entry.period))}</small>` : ""}
         ${i === 0 && entry.summary ? `<span class="overview-excerpt">${esc(tr(entry.summary))}</span>` : ""}</a></li>`).join("");
       return `<section class="chapter" id="chapter-${s.id}" style="--accent:${s.color}">
-        <div class="chapter-panel"><a class="chapter-cover" href="${link(s)}" style="--scene-image:url('./art/nebula-${clouds[s.id].image}.webp')">
-          <span class="eyebrow" dir="ltr">${clouds[s.id].object}</span><h3>${esc(t(s.key))}</h3></a>
+        <div class="chapter-panel"><a class="chapter-cover" href="${link(s)}" style="--scene-image:url('${sceneFor(s)}')">
+          <span class="eyebrow" dir="ltr">${sectorCode(s)} &nbsp; / &nbsp; ${clouds[s.id].object}</span><h3>${esc(t(s.key))}</h3></a>
         <div class="chapter-copy"><p>${esc(labels[s.id][index(lang)])}</p>
         ${rows ? `<ul class="overview-entries">${rows}</ul>` : `<p>${esc(t("empty"))}</p>`}
         <a class="chapter-go" href="${link(s)}">${esc(t("openSurface"))} →</a></div></div></section>`;
     }).join("");
-    const credits = [origin, ...homePortals].map(s => {
+    const credits = [origin, ...homePortals].filter(s => clouds[s.id].image).map(s => {
       const cloud = clouds[s.id];
       return `<dt><a href="https://esahubble.org/images/${cloud.image}/">${esc(t(s.key))} · <bdi>${cloud.object}</bdi></a></dt><dd><bdi>${esc(cloud.credit)}</bdi></dd>`;
     }).join("");
@@ -184,30 +227,42 @@
       <details class="photo-credits"><summary>${esc(t("credits"))}</summary><p>ESA/Hubble · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><dl>${credits}</dl></details>`;
   }
 
+  const shortNames = new Map([
+    ["atlas-neuro","脑科学"], ["atlas-example-background","背景遮挡"],
+    ["atlas-example-view-study","视角变化"], ["atlas-example-rebuild","多视角重建"],
+    ["atlas-example-role","观测分工"], ["atlas-example-figure-club","一图共读"]
+  ]);
   const chosenPlace = new Map();
   function mountMap(sector, track) {
     const root = $("planet-map");
     const orbitLinks = $("world-links");
     const orbitPages = $("world-pages");
     const entries = sectionEntries(sector);
-    const looks = ["ringed","earth","mars","binary","dunes","volcanic","gas"].filter(type => type !== sector.type);
+    const pageSize = sector === origin ? sectors.length : PlanetSurface.sheetSize;
+    const skinOffset = {work:2, social:4}[sector.id] || 0;
+    const looks = ["ringed","earth","mars","binary","frost","volcanic","gas","aurora"].filter(type => type !== sector.type);
     const usedLooks = new Set();
     const allPlaces = sector === origin
       ? sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:t(s.key), summary:labels[s.id][index(lang)], url:link(s), action:t("openSurface")}))
       : entries.map((entry,i) => {
-        if (i % PlanetSurface.sheetSize === 0) usedLooks.clear();
-        const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[i % looks.length];
+        if (i % pageSize === 0) usedLooks.clear();
+        const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[(i + skinOffset) % looks.length];
         const type = usedLooks.has(preferred) ? looks.find(look => !usedLooks.has(look)) : preferred;
         usedLooks.add(type);
         return {id:entry.id,index:i,track:entry.track,type,title:tr(entry.title),summary:tr(entry.summary),url:link(sector,entry),action:t(hasDemo(entry) ? "tryDemo" : "details")};
       });
     const places = allPlaces.filter(p => sector.id !== "research" || !track || p.track === track);
-    if (!places.length) { root.hidden = true; return; }
+    if (!places.length) {
+      root.hidden = true;
+      document.querySelector('[data-jump="planet-map"]')?.setAttribute("hidden","");
+      return;
+    }
     orbitLinks.hidden = false;
-    const sheets = [...new Set(places.map(p => Math.floor(p.index / PlanetSurface.sheetSize)))];
+    const sheets = [...new Set(places.map(p => Math.floor(p.index / pageSize)))];
     let selected = places.find(p => p.id === chosenPlace.get(sector.id)) || places[0];
     const number = p => String(p.index+1).padStart(2,"0");
-    root.innerHTML = `<div class="map-heading"><h2>${esc(t("surface"))}</h2><p>${esc(t("choosePlace"))}</p></div>
+    root.tabIndex = -1;
+    root.innerHTML = `<div class="map-heading"><h2><span class="index-tag" aria-hidden="true">${sector.id === "journal" ? "02" : "01"}</span>${esc(t("surface"))}</h2><p>${esc(t("choosePlace"))}</p></div>
       <div class="survey"><div class="map-plot" dir="ltr"><canvas width="960" height="440" aria-hidden="true"></canvas>
         <span class="latitude north" aria-hidden="true">60° N</span><span class="latitude equator" aria-hidden="true">0°</span><span class="latitude south" aria-hidden="true">60° S</span>
         <div class="map-pins" role="group" aria-label="${esc(t("surface"))}"></div><a class="map-caption" dir="auto"></a></div>
@@ -228,22 +283,27 @@
       caption.classList.toggle("above",y>.69);
       caption.href = place.url;
       caption.textContent = place.title;
-      preview.innerHTML = `<span class="place-index" aria-hidden="true">${number(place)}</span>
+      const latitude = Math.round(90-y*180), longitude = Math.round(x*360-180);
+      const coords = Math.abs(latitude)+"°"+(latitude>=0?"N":"S")+"  "+Math.abs(longitude)+"°"+(longitude>=0?"E":"W");
+      preview.innerHTML = `<div class="pin-header" dir="ltr"><span class="place-index" aria-hidden="true">PT · ${number(place)}</span><span>${coords}</span></div>
         <h3><a href="${esc(place.url)}">${esc(place.title)}</a></h3><p>${esc(place.summary)}</p><a class="chapter-go" href="${esc(place.url)}">${esc(place.action)} →</a>`;
     }
     function sheet() {
-      const group = Math.floor(selected.index / PlanetSurface.sheetSize);
-      const items = places.filter(p => Math.floor(p.index / PlanetSurface.sheetSize) === group);
-      const orbitItems = sector.id === "research" ? allPlaces.filter(p => Math.floor(p.index / PlanetSurface.sheetSize) === group) : items;
+      const group = Math.floor(selected.index / pageSize);
+      const items = places.filter(p => Math.floor(p.index / pageSize) === group);
+      const orbitItems = sector.id === "research" ? allPlaces.filter(p => Math.floor(p.index / pageSize) === group) : items;
       orbitLinks.innerHTML = orbitItems.map((p,i) => {
         const direction = sector.id === "research" && tracks.includes(p.track);
         const label = direction && allPlaces.filter(other => other.track === p.track).length === 1 ? t(p.track) : p.title;
         const name = label === p.title ? p.title : label + " · " + p.title;
+        const small = lang==="zh-Hans" && shortNames.has(p.id) && entries[p.index] && isSample(entries[p.index])
+          ? shortNames.get(p.id) : "";
+        const orbitCaption = small ? `<span class="full-name">${esc(label)}</span><span class="brief-name">${esc(small)}</span>` : esc(label);
         const band = orbitItems.length === 1 ? .65 : i/(orbitItems.length-1);
-        const roll = sector.id === "research" ? -12 + 8*band : (band-.5)*24;
+        const roll = -8 + 6*band;
         return `<div class="world-orbit" data-band="${band}" style="--roll:${roll}deg">
           <a class="world-link" href="${esc(p.url)}" data-place="${esc(p.id)}" title="${esc(name)}" aria-label="${esc(name)}">
-          <span class="world-art planet t-${esc(p.type)}" aria-hidden="true">${PlanetMotion.texture(p.type)}</span><span class="world-label${direction ? ' direction-label' : ''}">${esc(label)}</span></a></div>`;
+          <span class="world-art planet t-${esc(p.type)}" aria-hidden="true">${PlanetMotion.texture(p.type)}</span><span class="world-label">${orbitCaption}</span></a></div>`;
       }).join("");
       PlanetMotion.refresh();
       const coords = items.map(p => PlanetSurface.coordinate(sector.id,p.index));
@@ -271,7 +331,7 @@
     pages.onclick = orbitPages.onclick = event => {
       const button = event.target.closest("[data-sheet]");
       if (!button) return;
-      selected = places.find(p => Math.floor(p.index / PlanetSurface.sheetSize) === Number(button.dataset.sheet));
+      selected = places.find(p => Math.floor(p.index / pageSize) === Number(button.dataset.sheet));
       sheet();
       event.currentTarget.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     };
@@ -279,7 +339,7 @@
   }
   function tile(s,entry,number) {
     const timeline = s.layout === "timeline";
-    const illustrated = ["cards","projects","studies"].includes(s.layout);
+    const illustrated = !timeline;
     const copy = `<p class="meta"><span class="entry-index">${String(number).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
     return `<a class="${timeline ? "record" : "tile"}" href="${esc(link(s,entry))}">${illustrated ? `<img src="${imageFor(entry,s)}" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
   }
@@ -305,24 +365,36 @@
       const target = sectors.find(section => section.kind === x.kind);
       return target ? `<a class="text-link" href="${esc(link(target,x))}">${esc(tr(x.title))} →</a>` : "";
     }).join("");
-    return `<div class="reader"><p>${esc(tr(e.detail))}</p>${hasDemo(e) ? experiment() : ""}${more ? `<h2>${esc(t("related"))}</h2><div class="related">${more}</div>` : ""}</div>`;
+    return `<div class="reader">${tr(e.detail).split(/\n\s*\n/).map(p => '<p>'+esc(p)+'</p>').join("")}${hasDemo(e) ? experiment() : ""}${more ? `<h2>${esc(t("related"))}</h2><div class="related">${more}</div>` : ""}</div>`;
   }
   function about() {
     const email = profile.email && `<a class="text-link" href="mailto:${esc(encodeURIComponent(profile.email))}">${esc(profile.email)}</a>`;
-    return `<div class="reader"><p>${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
+    return `<div class="reader profile-note"><p>${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
       <div class="related">${email || ""}<a class="text-link" href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener">${esc(t("source"))} ↗</a></div></div>`;
   }
   function sectorPage(route,heading) {
     const s = route.sector;
     const name = t(s.key), sub = s === origin ? tr(profile.intro) : labels[s.id][index(lang)];
-    return `<header class="sector-hero inner" style="--scene-image:url('./art/nebula-${clouds[s.id].image}.webp')"><div class="hero-copy">
-          <p class="eyebrow">${esc(s === origin ? tr(profile.brand) : t("surface"))}</p>${heading}<p>${esc(sub)}</p></div>
+    const isJournal = s.id === "journal";
+    const actions = isJournal ? journal.actions() : `
+            <button type="button" data-jump="planet-map">${esc(t("surface"))} <span aria-hidden="true">↓</span></button>
+            ${s===origin?"":`<button type="button" data-jump="entries">${esc(t("contents"))} <span aria-hidden="true">↓</span></button>`}`;
+    return `<header class="sector-hero inner" style="--scene-image:url('${sceneFor(s)}')"><div class="hero-copy">
+          <p class="eyebrow" dir="ltr"><span>SECTOR ${sectorCode(s)}</span><span class="sub-code">${esc(s.en.toUpperCase())}</span></p>${heading}<p class="description">${esc(sub)}</p>
+          <div class="sector-actions">${actions}</div></div>
           <div class="hero-orrery"><div class="world-system" data-sector="${esc(s.id)}"><span class="arrival-planet planet t-${esc(s.type)}" aria-hidden="true">${PlanetMotion.texture(s.type)}</span>
           <nav id="world-links" aria-label="${esc(name + ' · ' + t('contents'))}" hidden></nav></div>
           <div id="world-pages" hidden></div></div></header>
-          <div class="inner content">${s === origin ? about() : filters(route)}<section id="planet-map"></section>
-          ${s === origin ? "" : `<h2 class="list-heading">${esc(t("contents"))}</h2>${listing(route)}`}</div>`;
+          <div class="inner content">${isJournal ? journal.archive() : s === origin ? about() : filters(route)}<section id="planet-map"></section>
+          ${s === origin || isJournal ? "" : `<h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">02</span>${esc(t("contents"))}</h2>${listing(route)}`}</div>`;
   }
+  document.addEventListener("click",ev => {
+    const button = ev.target.closest("[data-jump]");
+    if (!button) return;
+    const target = $(button.dataset.jump);
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"start",behavior:moves() ? "smooth" : "instant"});
+  });
   function homeAbout() {
     const heading = `<h2 tabindex="-1" id="home-about-title">${esc(t("about"))}</h2>`;
     $("home-about").innerHTML = sectorPage({sector:origin},heading) +
@@ -350,8 +422,10 @@
     const prev = allSectors[(i + allSectors.length - 1) % allSectors.length];
     $("destination").style.setProperty("--accent",s.color);
     const heading = `<h1 tabindex="-1" id="page-title">${esc(title)}</h1>`;
-    const page = e
-      ? `<div class="inner"><article class="reading-sheet"><img class="reading-art" src="${imageFor(e,s)}" alt="">
+    const page = e && s.id === "journal" ? journal.article(e) : e
+      ? `<div class="inner"><article class="reading-sheet">
+          <div class="reading-strip" dir="ltr"><span>SECTOR ${sectorCode(s)} &nbsp; / &nbsp; ${esc(s.en.toUpperCase())}</span><span>LOG · ${String(sectionEntries(s).indexOf(e)+1).padStart(2,"0")}</span></div>
+          <img class="reading-art" src="${imageFor(e,s)}" alt="">
           <div class="reading-body"><header class="reading-head"><p class="eyebrow">${meta(e) || esc(name)}</p>${heading}<p class="lead">${esc(tr(e.summary))}</p></header>
           ${reading(s,e)}</div></article></div>`
       : sectorPage(route,heading);
@@ -365,11 +439,14 @@
   let current = null, transit, currentVisit, displayedHash, visitSerial = 0;
   const visits = new Map();
   history.scrollRestoration = "manual";
-  // The generic overview is a scroll stop on the homepage. Reload it at the star map.
-  if (["#browse","#browse/profile"].includes(location.hash) && performance.getEntriesByType("navigation")[0]?.type === "reload") {
-    const homeURL = new URL(location.href);
-    homeURL.hash = "";
-    history.replaceState(history.state, "", homeURL.href);
+  // Start a refreshed or reopened section on the cover. Keep explicit links,
+  // individual articles and history traversal independent of this startup rule.
+  const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+  const resumed = navigationType === "reload" ||
+    (navigationType === "navigate" && history.state?.atlasVisit?.hash === location.hash);
+  if (location.hash && resumed && !parse().entry) {
+    pageUrl.hash = "";
+    history.replaceState(history.state, "", pageUrl.href);
   }
   function visitId() {
     const saved = history.state?.atlasVisit;
@@ -479,7 +556,7 @@
           window.scrollTo({top:0,behavior:home && previous?.id === "home" && moves() ? "smooth" : "instant"});
           let target = home ? $("explore") : $("page-title");
           if (!home && previous?.id === route.id && !route.entry) {
-            if (previous.entry) target = [...$("destination").querySelectorAll(".tile,.record")].find(a => a.hash === link(route.sector,previous.entry)) || target;
+            if (previous.entry) target = [...$("destination").querySelectorAll(".tile,.record,.journal-row")].find(a => a.hash === link(route.sector,previous.entry)) || target;
             else target = $("destination").querySelector(".filters [aria-current]") || target;
           }
           if (previous) target?.focus({preventScroll:true});
@@ -519,7 +596,7 @@
   });
   window.addEventListener("hashchange",() => render());
   document.addEventListener("keydown", ev => {
-    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.target.closest("input,select,textarea,[contenteditable=true]")) return;
+    if ($("journal-editor").open || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.target.closest("input,select,textarea,[contenteditable=true]")) return;
     const route = parse();
     if (route.id === "home") return;
     if (ev.key === "Escape") {ev.preventDefault(); location.hash = route.entry ? link(route.sector) : "#home";}
