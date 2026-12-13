@@ -176,8 +176,7 @@ window.createJournal = function createJournal(options) {
   function actions() {
     const all=`<button type="button" data-jump="entries">${t("list")} <span aria-hidden="true">↓</span></button>`;
     if (offline && !onDesk && location.origin!==live) return button("visit");
-    if (!owner) return all+(offline ? button("retry") : "")+(`<button type="button" class="sign-in" data-journal="login">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>${t("login")}</button>`);
+    if (!owner) return all+(offline ? button("retry") : "")+(onDesk ? button("login","login","sign-in") : "");
     return `<button type="button" data-journal="write"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM14 6l4 4"/></svg>${t("write")}</button>
       <button type="button" data-journal="drafts">${t("drafts")} <b data-count>${shelf.drafts.length}</b></button>${all}`;
   }
@@ -465,5 +464,5 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
     const id=control.closest("[data-id]")?.dataset.id;
     act(control.dataset.journal,id,control).catch(()=>alert(t("failed")));
   });
-  return { entries,actions,archive,article,sync };
+  return { entries,actions,archive,article,sync,loginLabel:()=>t("login") };
 };

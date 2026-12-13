@@ -66,7 +66,8 @@
     pause:["暂停动画","暫停動畫","Pause motion","Pausar animação","Pausar animación","Pause des animations","동작 멈추기","動きを止める","إيقاف الحركة","Остановить движение","Animation anhalten"],
     play:["开启动画","開啟動畫","Enable motion","Ativar animação","Activar animación","Activer les animations","동작 켜기","動きを有効にする","تشغيل الحركة","Включить движение","Animation aktivieren"],
     related:["继续探索","繼續探索","Explore further","Explorar mais","Seguir explorando","Poursuivre la lecture","이어서 살펴보기","続けて読む","استكشف المزيد","Читайте дальше","Weiter erkunden"],
-    source:["网站源码","網站原始碼","Website source","Código do site","Código del sitio","Code source du site","사이트 소스","サイトのソース","مصدر الموقع","Исходный код сайта","Quellcode der Website"],
+    source:["网页源码","網頁原始碼","Website source","Código do site","Código del sitio","Code source du site","사이트 소스","サイトのソース","مصدر الموقع","Исходный код сайта","Quellcode der Website"],
+    macau:["澳门时间","澳門時間","MACAU","MACAU","MACAO","MACAO","마카오 시간","マカオ時間","توقيت ماكاو","МАКАО","MACAU"],
     "research-log":["遮住星空背景，或让相机沿轨道转过一个角度。两组对照实验，追踪图像识别的变化。","從一個問題開始，記錄實驗設計和對照結果。","Experiments, controls and the questions behind them.","Experimentos, controles e as perguntas que os motivam.","Experimentos, controles y las preguntas que los motivan.","Des expériences, leurs témoins et les questions de départ.","질문에서 출발하는 실험 설계와 비교 기록.","問いから始まる実験設計と比較の記録。","التجارب ومجموعات المقارنة والأسئلة التي تنطلق منها.","Эксперименты, контрольные сравнения и исходные вопросы.","Experimente, Vergleiche und die Fragen dahinter."],
     research:["从环形山的三维重建到机械臂的采样动作，沿四条轨道探索感知与智能。","依方向探索研究問題，以及可以如何驗證它們。","Explore research questions by field and ways to test them.","Explore questões por área e formas de testá-las.","Explora preguntas por área y maneras de comprobarlas.","Parcourez les questions par domaine et les moyens de les tester.","분야별 연구 질문과 검증 방법을 살펴본다.","分野ごとの研究課題と検証方法をたどる。","استكشف أسئلة البحث حسب المجال وطرق اختبارها.","Вопросы по направлениям и способы их проверить.","Forschungsfragen nach Gebiet und Möglichkeiten, sie zu prüfen."],
     projects:["扫描一张桌子的点云，重建桌上的物体，再让机器人试着抓住它。","從三維重建到機器人抓取，開啟專案查看方法與展示。","From 3D reconstruction to robot grasping, explore methods and demos.","Da reconstrução 3D à preensão robótica, explore métodos e demonstrações.","De la reconstrucción 3D al agarre robótico, explora los métodos y las demos.","De la reconstruction 3D à la préhension robotique, découvrez méthodes et démos.","3D 재구성에서 로봇 파지까지 방법과 데모를 살펴본다.","3D再構成からロボット把持まで、手法とデモを探る。","من إعادة البناء ثلاثي الأبعاد إلى قبض الروبوت، استكشف الأساليب والعروض.","От трёхмерной реконструкции до захвата предметов — методы и демонстрации.","Von 3D-Rekonstruktion bis Robotergreifen: Methoden und Demos."],
@@ -154,13 +155,17 @@
   };
   media.addEventListener("change",motionControl);
   $("language").innerHTML = languages.map(([code,name]) => `<option value="${code}">${esc(name)}</option>`).join("");
+  const macauTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone:"Asia/Macau", hourCycle:"h23", hour:"2-digit", minute:"2-digit", second:"2-digit"
+  });
   function updateClock() {
-    const now = new Date().toISOString();
-    $("utc").dateTime = now;
-    $("utc").textContent = "UTC  " + now.slice(11,19);
+    if (document.hidden || $("home").hidden) return;
+    const now = new Date();
+    $("macau-time").dateTime = now.toISOString();
+    $("macau-time").textContent = macauTime.format(now);
   }
-  updateClock();
-  setInterval(() => { if (!document.hidden && !$("home").hidden && moves()) updateClock(); },1000);
+  setInterval(updateClock,1000);
+  document.addEventListener("visibilitychange",updateClock);
   $("orbit-guides").checked = stored("atlas-orbits") !== "off";
   $("orbit-guides").onchange = e => remember("atlas-orbits",e.target.checked ? "on" : "off");
   function chrome() {
@@ -169,6 +174,9 @@
     $("language").value = lang;
     $("language").setAttribute("aria-label",t("lang"));
     $("orbit-guides-label").textContent = t("orbitGuides");
+    $("clock-label").textContent = t("macau");
+    $("source-label").textContent = t("source");
+    $("owner-label").textContent = journal.loginLabel();
     $("brand").textContent = tr(profile.brand);
     $("home-kicker").textContent = t("profile");
     $("home-title").textContent = !profile.name || profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
@@ -388,8 +396,9 @@
   }
   function about() {
     const email = profile.email && `<a class="text-link" href="mailto:${esc(encodeURIComponent(profile.email))}">${esc(profile.email)}</a>`;
+    const contact = (email || "") + resource(profile);
     return `<div class="reader profile-note">${photo(profile.image) ? `<img class="site-portrait" alt="" src="${esc(photo(profile.image))}">` : ""}${profile.name && profile.name!==NotebookSample.content.profile.name ? `<h2 class="site-name">${esc(profile.name)}</h2>` : ""}<p class="site-bio">${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
-      <div class="related">${email || ""}${resource(profile)}<a class="text-link" href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener">${esc(t("source"))} ↗</a><a href="${service}login" class="text-link site-owner">${lang==="zh-Hans"?"站长登录":lang==="zh-Hant"?"站長登入":"Owner sign-in"} ↗</a></div></div>`;
+      ${contact ? `<div class="related">${contact}</div>` : ""}</div>`;
   }
   function sectorPage(route,heading) {
     const s = route.sector;
@@ -554,6 +563,7 @@
       displayedHash = location.hash;
       if (!visits.has(nextVisit)) visits.set(nextVisit,{y:0});
       if (home) {
+        updateClock();
         if (previous?.id !== "home" || options.language) {
           $("destination").replaceChildren();
           if (saved?.selected) chosenPlace.set(origin.id,saved.selected);

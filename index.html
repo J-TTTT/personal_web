@@ -8,7 +8,7 @@
   <title>星图手记 · 研究星图</title>
   <link rel="icon" href="./favicon.svg?v=stellar6" type="image/svg+xml">
   <link rel="preload" as="image" href="./art/spiral.webp">
-  <link rel="stylesheet" href="./style.css?v=site1">
+  <link rel="stylesheet" href="./style.css?v=site2">
   <link rel="stylesheet" href="./journal.css?v=journal8">
 </head>
 <body>
@@ -27,9 +27,9 @@
       <div class="home-copy"><p class="eyebrow"><span id="home-kicker"></span><span lang="en" class="sub-code">RESEARCH ATLAS</span></p><h1 id="home-title"></h1>
           <p id="home-intro"></p><div class="home-actions"><a class="action" id="explore" href="#research"></a><a class="browse-link" id="browse-link" href="#browse/profile"></a></div>
       </div>
-      <div class="sky-time" aria-hidden="true" dir="ltr">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M1 12h5m12 0h5M12 1v5m0 12v5M9 15l2-4 4-2-2 4z"/></svg>
-        <time id="utc"></time><i></i>
+      <div class="sky-time" dir="ltr">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M1 12h5m12 0h5M12 1v5m0 12v5M9 15l2-4 4-2-2 4z"/></svg>
+        <span id="clock-label">澳门时间</span><time id="macau-time"></time><i aria-hidden="true"></i>
       </div>
       <div class="map-stage">
         <canvas id="stars" aria-hidden="true"></canvas>
@@ -48,6 +48,16 @@
     </div>
     <article id="destination" hidden></article>
   </main>
+  <footer class="site-footer inner">
+    <a href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener noreferrer">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+      <span id="source-label">网页源码</span>
+    </a>
+    <a href="https://tangjh-field-journal.561809993.workers.dev/api/journal/login">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      <span id="owner-label">站长登录</span>
+    </a>
+  </footer>
   <noscript>请启用 JavaScript 以浏览互动星图。Please enable JavaScript to explore the atlas.</noscript>
   <script defer src="./data.js?v=stellar6"></script>
   <script defer src="./notebook/languages.js"></script>
@@ -59,7 +69,7 @@
   <script defer src="./surface.js?v=stellar6"></script>
   <script defer src="./planet-motion.js?v=stellar6"></script>
   <dialog id="journal-editor" aria-labelledby="editor-title"></dialog>
-  <script defer src="./notebook/journal.js?v=journal8"></script>
-  <script defer src="./main.js?v=site1"></script>
+  <script defer src="./notebook/journal.js?v=site2"></script>
+  <script defer src="./main.js?v=site2"></script>
 </body>
 </html>

@@ -29,6 +29,13 @@ test("Journal hides owner controls, never renders drafts in public entries and l
     published:[],onRefresh(){},onChange(){}});
   const page=()=>journal.actions()+journal.archive()+journal.article(journal.entries()[0]);
   const click=name=>listeners.click({target:{closest:()=>({dataset:{journal:name},closest:()=>null})}});
+  const reader={...context,window:{addEventListener(){}},location:new URL("https://tangjh-jt.cv/#journal"),
+    document:{...context.document,addEventListener(){}}};
+  runInNewContext(readFileSync(new URL("../notebook/journal.js",import.meta.url),"utf8"),reader);
+  const publicJournal=reader.window.createJournal({esc:String,language:()=>0,published:[],onRefresh(){},onChange(){}});
+  assert.equal(publicJournal.loginLabel(),"站长登录");
+  assert.doesNotMatch(publicJournal.actions()+publicJournal.archive(),/站长登录|data-journal="login"/);
+  assert.match(publicJournal.actions(),/data-jump="entries"/);
   await journal.sync();
   assert.match(page(),/站长登录/);
   assert.doesNotMatch(page(),/写日志|保存草稿|草稿箱|编辑|导入|secret draft|<b>content/);
