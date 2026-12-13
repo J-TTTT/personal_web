@@ -59,16 +59,19 @@ async function startAuth(client) {
     const manifest = {
       name:'Tangjh Field Journal '+random().slice(0,6), url:WEBSITE,
       description:'仅用于星际日志的站长登录。', public:false,
-      redirect_url:appURL,callback_urls:[callbackURL],hook_attributes:{active:false},
+      redirect_url:appURL,callback_urls:[callbackURL],hook_attributes:{url:ORIGIN+PREFIX+'events',active:false},
       default_permissions:{},default_events:[]
     };
+    const styleNonce=random();
     const form = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星际日志 · 站长首次设置</title><h1>连接站长 GitHub 账号</h1>
+<title>星际日志 · 站长首次设置</title>
+<style nonce="${styleNonce}">body{background:radial-gradient(ellipse at top right,#10304c,transparent 70%) #040c1b;color:#e3eefb;font:16px/1.85 system-ui,sans-serif;max-width:38rem;margin:15vh auto;padding:2rem;border-top:2px solid #7aeaff}a,small{color:#87e7ff}button{background:#87e7ff;color:#04162a;font:inherit;font-weight:bold;padding:.5em 1.2em;border:0;cursor:pointer}h1{font-size:1.65rem}</style>
+<small>07　/　FIELD JOURNAL</small><h1>连接站长 GitHub 账号</h1>
 <p>仅限网站所有者 J-TTTT 首次设置。请用该账号创建私有登录应用，无需授予仓库读写权限。</p>
 <form method="post" action="https://github.com/settings/apps/new?state=${state}">
 <input type="hidden" name="manifest" value='${JSON.stringify(manifest)}'><button>前往 GitHub 创建登录应用</button></form>
 <p><a href="https://tangjh-jt.cv/#journal">返回星际日志</a></p></html>`;
-    return new Response(form,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Set-Cookie':flowCookie}});
+    return new Response(form,{headers:{...security,'Content-Security-Policy':security['Content-Security-Policy']+"; style-src 'nonce-"+styleNonce+"'","Content-Type":"text/html; charset=utf-8","Set-Cookie":flowCookie}});
   }
   const url = new URL('https://github.com/login/oauth/authorize');
   url.search = new URLSearchParams({client_id:client.id, redirect_uri:callbackURL, state,

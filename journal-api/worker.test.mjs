@@ -48,7 +48,13 @@ test("Private GitHub app registration, owner-only login and editorial lifecycle"
   });
   const install=async()=>{
     const start=await send("setup");
-    const state=(await start.text()).match(/apps\/new\?state=([\w-]+)/)[1];
+    const page=await start.text();
+    const manifest=JSON.parse(page.match(/name="manifest" value='([^']+)'/)[1]);
+    assert.ok(manifest.url);
+    assert.equal(manifest.hook_attributes.url,path+'events');
+    assert.equal(manifest.hook_attributes.active,false);
+    assert.deepEqual(manifest.default_permissions,{});
+    const state=page.match(/apps\/new\?state=([\w-]+)/)[1];
     return send("registered?state="+state+"&code=setup",flowCookie(start));
   };
   const login=async start=>{
