@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星际日志 · 写作台</title>
+<title>星图手记 · 站长工作台</title>
 <style nonce="__NONCE__">
 :root{color-scheme:dark;--text:#eef6ff;--accent:#87e7ff;--line:#86bbe43d;--muted:#a4bbd5;--sans:"Segoe UI","Microsoft YaHei",sans-serif;--font-display:var(--sans);--font-mono:Consolas,monospace;--star-field:url("https://tangjh-jt.cv/art/sky.webp")}
 *{box-sizing:border-box}body{margin:0;padding:0 5vw 6vh;font:16px/1.65 var(--sans);background:#040917;color:var(--text)}
@@ -32,13 +32,31 @@ svg{stroke:currentColor;fill:none;stroke-width:1.6}
 .reading-head h1{font-size:clamp(1.4rem,4vw,2.3rem);margin-block:10px 18px}
 #entries{scroll-margin-top:18px}
 /* journal styles */
+/* site styles */
 </style></head>
 <body>
-<nav><a href="#journal">✧　星际日志　/　写作台</a><a href="https://tangjh-jt.cv/#journal" target="_blank" rel="noopener noreferrer">查看公开页面 ↗</a></nav>
-<main id="desk" aria-live="polite"><p>正在验证站长身份…</p></main>
+<header class="mast">
+  <a href="#journal" class="identity"><img src="https://tangjh-jt.cv/favicon.svg" alt="" width="34" height="34">站长工作台</a>
+  <div class="mast-links"><a id="visit" href="https://tangjh-jt.cv/" target="_blank" rel="noopener noreferrer">查看网站 ↗</a>
+  <button id="signout" type="button">退出登录</button></div>
+</header>
+<div class="layout">
+  <aside><p class="desk-code">ATLAS　/　内容管理</p><nav aria-label="管理分栏" id="channels"></nav>
+  <p class="owner-id">J-TTTT　·　站长</p></aside>
+  <main>
+    <div id="status" role="status">正在验证站长身份…</div>
+    <section id="scope" hidden></section>
+    <section id="logs" hidden>
+      <div class="log-head"><p class="desk-code">07　/　FIELD JOURNAL</p><a href="#journal-intro">编辑分栏导语 ↗</a></div>
+      <div id="desk" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
 <dialog id="journal-editor" aria-labelledby="editor-title"></dialog>
 <script nonce="__NONCE__">
 /* journal module */
+/* site data */
+if (!location.hash) history.replaceState(history.state,"","#journal");
 const root=document.getElementById("desk");
 const desk=window.createJournal({
   language:()=>0,published:[],
@@ -48,11 +66,11 @@ const desk=window.createJournal({
 });
 function draw(){
   const post=desk.entries().find(e=>location.hash==="#journal/"+encodeURIComponent(e.id));
-  root.innerHTML=post?desk.article(post):'<p class="desk-code">07　/　FIELD JOURNAL</p><h1>星际日志</h1><div class="sector-actions">'+desk.actions()+'</div>'+desk.archive();
+  root.innerHTML=post?desk.article(post):'<h1>星际日志</h1><div class="sector-actions">'+desk.actions()+'</div>'+desk.archive();
 }
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0);});
 document.addEventListener("click",event=>{
   if(event.target.closest("[data-jump]"))document.getElementById("entries")?.scrollIntoView();
 });
-desk.sync();
+/* site module */
 </script></body></html>

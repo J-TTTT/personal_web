@@ -271,6 +271,14 @@ body:not(.still) .arrival-planet {animation:planet-arrival .65s ease-out both}
 .cloud-demo canvas {width:100%;height:auto;display:block;margin-bottom:8px;background-image:radial-gradient(#72c6fc36 .8px,transparent 1px);background-size:15px 15px}
 .profile-note {max-width:100%;padding:clamp(18px,2.6vw,34px);background:#061125d9;border-inline-start:2px solid var(--accent)}
 .profile-note p {max-width:54em}
+.profile-note .site-portrait {float:inline-start;width:clamp(74px,12vw,120px);aspect-ratio:1;object-fit:cover;border:1px solid #94eaff82;border-radius:50%;margin:0 24px 15px 0}
+.profile-note .site-name {margin:0 0 .5em;color:var(--text);font-size:1.35rem}
+.profile-note .related {clear:both}
+.site-resource,.site-bio,.site-name,.overview-row-title,.tile-copy {overflow-wrap:anywhere}
+.record.with-cover {display:grid;grid-template-columns:min(29%,210px) minmax(0,1fr);align-items:center}
+.record.with-cover img {width:100%;height:100%;min-height:110px;object-fit:cover}
+.reading-art[src*="/api/journal/image/"] {height:auto;max-height:55vh;object-fit:contain}
+@media(max-width:540px){.record.with-cover{display:block}.record.with-cover img{max-height:160px}}
 .reader p:empty {display:none}
 .cloud-demo label {display:flex;justify-content:space-between;gap:8px}
 .cloud-demo input {width:100%;min-height:36px;accent-color:#f7c284;cursor:ew-resize}

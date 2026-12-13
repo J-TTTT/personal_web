@@ -6,7 +6,15 @@
 
 网站通过 GitHub Pages 从 `main` 分支根目录发布，域名为 [tangjh-jt.cv](https://tangjh-jt.cv/)。
 
-打开 [notebook/content.js](notebook/content.js) 编辑资料。可以在 `...NotebookSample.content` 后添加 `profile: { ...NotebookSample.content.profile, name: "你的姓名", intro: "首页简介", bio: "关于我正文" },`，并按需填写 `role`、`location`、`email`。个人资料和原有六个板块在同一文件的 `entries` 数组中维护。星际日志由单独的登录后台管理。提交到 `main` 后，GitHub Pages 会重新发布。
+## 站长工作台
+
+在「关于我」或「星际日志」点「站长登录」，也可直接进入[站长工作台](https://tangjh-field-journal.561809993.workers.dev/api/journal/desk#journal)。用站长 GitHub 账号登录后，左边选择分栏。手机上横向滑动顶部的分栏菜单。
+
+- 「关于我」可设置头像、网站名称、首页标题、简介、个人资料、邮箱和链接。邮箱和联系方式发布后会向所有人展示。
+- 「研究方向」「研究成果」「工作经历」「项目经历」「社会活动」「兴趣爱好」支持新增、编辑、上移、下移和移除条目。可以关联研究方向，附一张封面和一个 HTTPS 链接。头像和封面支持 JPG、PNG 和 WebP，最大 20 MB，上传前在本机转为压缩后的 WebP。
+- 编辑分栏时点「保存草稿」或按 Ctrl / ⌘ + S 后，才可在另一台设备接着编辑。「预览内容」仅供站长查看。「发布此分栏」会把当前分栏的整份编辑稿公开，也包括条目移除和排序。其他分栏独立保存和发布。「放弃草稿」不会更改线上内容。
+- 「星际日志」按文章管理，保留自动保存和草稿箱。通过「编辑分栏导语」单独更新栏目名称和介绍。
+- 编辑资料不需要提交 Git。首页、星图、导航、动画和排版在 GitHub 仓库维护。主站从后台读取已发布的分栏，未发布过的分栏使用仓库里的初始内容。后台暂时不可用时，首次打开的页面仍能展示仓库版本。不要把私密内容写入仓库。
 
 ## 浏览
 
@@ -28,19 +36,21 @@
 - 旧版本在浏览器里保存的内容不会自动上传。旧版内容仍在原浏览器的原站点中。可以在写作台导入旧版 JSON 备份，所有导入内容均需手动发布。备份包含私密内容，不能放入公开仓库。
 - 日志数据保存在 Cloudflare Durable Object 的 SQLite 存储中。站长登录使用限时 HttpOnly Cookie，退出时服务端撤销会话。GitHub Pages 只发布静态文件，不持有登录应用的密钥或私密草稿。
 
-### 日志后台维护
+### 全站后台维护
 
-在 `journal-api` 目录运行 `npx wrangler deploy` 更新服务。写作台和私密接口都位于 `https://tangjh-field-journal.561809993.workers.dev/api/journal/`。公开站点仅跨域读取 `posts`。部署时 `build.mjs` 将公用日志模块和样式打包到写作台，请在修改这两份文件后重新部署 Worker。保留 `JournalStore` 的迁移、命名空间和对象名，重命名会影响已有数据。不要将开发配置、密钥、导出文件或本地数据库提交到 Git 仓库。
+在 `journal-api` 目录运行 `npx wrangler deploy` 更新服务。写作台和私密接口都位于 `https://tangjh-field-journal.561809993.workers.dev/api/journal/`。公开站点读取 `posts`、`site` 和已公开的图片。部署时 `build.mjs` 将公用日志模块、样式、编辑器和网站初始内容打包到工作台。改动这些文件后需重新部署 Worker。保留 `JournalStore` 的迁移、命名空间和对象名，重命名会影响已有数据。不要将开发配置、密钥、导出文件或本地数据库提交到 Git 仓库。
 
 首次部署后，站长使用管理该站的 GitHub 账号访问 [首次设置](https://tangjh-field-journal.561809993.workers.dev/api/journal/setup)。确认创建仅用于本站身份验证的私有 GitHub App，无需授予仓库读写权限。凭据由 GitHub 直接交给后台，设置完成后此入口关闭。再次登录从日志页面进入即可。
 
-在仓库根目录使用 Node.js 24 运行 `node --test journal-api/*.test.mjs` 验证权限和发布流程。测试只访问临时内存数据库，GitHub 身份由测试替身提供。
+在仓库根目录使用 Node.js 24 运行 `node --test journal-api/*.test.mjs` 验证权限和发布流程。测试只访问临时内存数据库，GitHub 身份由测试替身提供。安装 Miniflare 后可运行 `node journal-api/check-workerd.cjs`，在临时数据库中验证 Workers 登录、栏目权限、图片隐私和并发修改。
 
 ## 内容与视觉
 
 `notebook/content.js` 接受和原网站相同的 `FIELDNOTES_FILE` 资料。当前展示的 16 个示例来自 `notebook/sample.js`，随示例提供 11 种语言。本轮将简体中文示例和分栏导语改写为深空探索场景，其他语言保留原示例，条目编号相同。自填内容在没有预置译文时显示原文。
 
-### 在已有板块添加一条内容
+### 维护仓库里的初始内容
+
+已在后台发布过的分栏以线上版本为准。下面的示例只用于维护初始模板。
 
 打开 [notebook/content.js](notebook/content.js)，在 `entries` 数组中追加一项并刷新本地页面。例如，在 `...NotebookSample.content.entries,` 下面插入以下项目记录，用自己的标题和正文替换示例文字。
 

@@ -69,6 +69,44 @@ async function check() {
     assert.deepEqual((await (await get("me",session)).json()).drafts,[item]);
     assert.deepEqual(await (await get("me")).json(),{owner:false});
     assert.deepEqual(await (await get("posts")).json(),{posts:[]});
+    const write=(op,body,cookie=session,origin=new URL(base).origin)=>mf.dispatchFetch(base+op,{method:"POST",
+      headers:{Cookie:cookie,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const live=async()=> (await (await get("site")).json()).sections;
+    const scope=async key=>(await (await get("manage?key="+key,session)).json());
+    const key="projects";
+    const photo="data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA";
+    const section={label:"My projects",intro:"PRIVATE",entries:[{id:"item-example",title:"Own",kind:"work",image:photo,url:"https://example.org"}]};
+    const change={key,revision:0,doc:section};
+    assert.equal((await get("manage?key=projects")).status,401);
+    for (const op of ["section-draft","section-discard","section-publish"]) {
+      assert.equal((await write(op,change,"")).status,401);
+      assert.equal((await write(op,change,session,"https://other.example")).status,403);
+    }
+    assert.equal((await write("section-publish",{...change,doc:{...section,entries:[{id:"item-test",title:"untrusted",url:"javascript:alert(1)"}]}})).status,400);
+    assert.equal((await write("section-draft",change)).status,200);
+    const draftSite=await scope(key);
+    const image="image/"+draftSite.draft.entries[0].image;
+    assert.equal(draftSite.draft.entries[0].kind,"project");
+    assert.deepEqual(await live(),{});
+    assert.equal((await get(image)).status,404);
+    const privatePhoto=await get(image,session);
+    assert.equal(privatePhoto.status,200);
+    assert.equal(privatePhoto.headers.has("Access-Control-Allow-Origin"),false);
+    assert.equal((await write("section-publish",change)).status,409);
+    assert.equal((await write("section-publish",{...change,revision:1,doc:draftSite.draft})).status,200);
+    assert.equal((await get(image)).status,200);
+    assert.deepEqual((await live()).projects,draftSite.draft);
+    assert.equal((await write("section-draft",{key,revision:2,doc:{...section,entries:[],intro:"edits"}})).status,200);
+    assert.deepEqual((await live()).projects,draftSite.draft);
+    assert.equal((await write("section-publish",{key:"profile",revision:0,doc:{label:"Bio",brand:"Name",name:"Demo"}})).status,200);
+    assert.equal((await scope(key)).draft.intro,"edits");
+    assert.equal((await write("section-discard",{key,revision:3})).status,200);
+    assert.equal((await scope(key)).draft,null);
+    assert.deepEqual((await live()).projects,draftSite.draft);
+    assert.equal((await write("section-publish",{key,revision:4,doc:{label:"Projects",entries:[]}})).status,200);
+    assert.equal((await get(image)).status,404);
+    assert.deepEqual((await (await get("me",session)).json()).drafts,[item]);
+    console.log("Section draft isolation, publishing, photos, session checks and concurrent editing passed");
     assert.deepEqual(calls,["/app-manifests/demo/conversions","/login/oauth/access_token","/user"]);
     console.log("workerd registration, OAuth, desk access and draft privacy passed");
   } finally {

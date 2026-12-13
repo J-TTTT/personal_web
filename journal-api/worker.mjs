@@ -130,6 +130,84 @@ function clean(item,publicPost) {
   return {id,title,tag,period,detail};
 }
 
+// An independent pair of snapshots per section. Draft writes never touch
+// the public snapshot. The existing journal retains its own revision history.
+const sections = new Map(Object.entries({
+  profile:"", research:"topic", "research-log":"study", work:"work",
+  projects:"project", social:"social", hobbies:"interest", journal:""
+}));
+const photoKey = id => typeof id==="string" && /^img-[\w-]{43}$/.test(id);
+const linked = value => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && /^https:\/\//i.test(value);
+  } catch { return false; }
+};
+function normalizeSection(key,raw,publishing,existing) {
+  if (!raw || typeof raw!=="object") return null;
+  let valid = true;
+  const images = new Map();
+  function fields(source,limits) {
+    const result={};
+    for (const [name,max] of Object.entries(limits)) {
+      const value=source?.[name] ?? "";
+      if (typeof value!=="string" || value.length>max) valid=false;
+      else result[name]=value;
+    }
+    return result;
+  }
+  function photo(value) {
+    if (!value) return "";
+    if (photoKey(value) && existing.has(value)) return value;
+    if (typeof value==="string" && value.length<240000 && /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(value)) {
+      try {
+        const bytes=atob(value.split(",")[1]);
+        if (bytes.startsWith("RIFF") && bytes.slice(8,15)==="WEBPVP8") {
+          const id="img-"+random();
+          images.set(id,value.split(",")[1]);
+          return id;
+        }
+      } catch {}
+    }
+    valid=false;
+    return "";
+  }
+  const doc=fields(raw,{label:20,intro:600});
+  if (publishing && !doc.label?.trim()) return null;
+  if (key==="profile") {
+    Object.assign(doc,fields(raw,{brand:40,name:80,role:160,location:100,bio:20000,email:254,url:1500,linkText:60}));
+    doc.image=photo(raw.image);
+    if (publishing && (!doc.brand?.trim() || (doc.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.email)))) return null;
+    if (!linked(doc.url)) return null;
+  } else if (sections.get(key)) {
+    if (!Array.isArray(raw.entries) || raw.entries.length>200) return null;
+    doc.entries=[];
+    const ids=new Set();
+    for (const row of raw.entries) {
+      const item=fields(row,{id:100,title:180,summary:1500,detail:60000,period:90,track:20,url:1500,linkText:60});
+      if (!valid || !/^[a-z0-9][a-z0-9_-]*$/i.test(item.id) || ids.has(item.id) ||
+          !["","ai","vision","embodied","neuro"].includes(item.track) ||
+          !linked(item.url) || (publishing && !item.title.trim())) return null;
+      ids.add(item.id);
+      item.kind=sections.get(key);
+      item.image=photo(row.image);
+      doc.entries.push(item);
+    }
+  }
+  if (!valid || new TextEncoder().encode(JSON.stringify(doc)).length > 600000) return null;
+  return {doc,images};
+}
+function publicResponse(response) {
+  response.headers.set("Access-Control-Allow-Origin",WEBSITE);
+  response.headers.set("Cross-Origin-Resource-Policy","cross-origin");
+  response.headers.set("Cache-Control","no-store");
+  return response;
+}
+function imageIds(doc) {
+  return new Set([doc?.image,...(doc?.entries || []).map(item=>item.image)].filter(Boolean));
+}
+
 export class JournalStore {
   constructor(ctx) {
     this.db = ctx.storage.sql;
@@ -139,6 +217,8 @@ export class JournalStore {
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS site_sections (name TEXT PRIMARY KEY, revision INTEGER NOT NULL, live TEXT, draft TEXT);
+      CREATE TABLE IF NOT EXISTS site_images (id TEXT PRIMARY KEY, section TEXT NOT NULL, body TEXT NOT NULL, public INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL);
       INSERT OR IGNORE INTO meta VALUES(1,0);
     `);
@@ -186,7 +266,49 @@ export class JournalStore {
     return {owner:true,expires,revision:this.revision(),posts:this.posts(),
       drafts:this.db.exec('SELECT body FROM drafts ORDER BY rowid DESC').toArray().map(x=>JSON.parse(x.body))};
   }
+  publishedSite() {
+    const rows=this.db.exec("SELECT name, live FROM site_sections WHERE live IS NOT NULL").toArray();
+    return Object.fromEntries(rows.map(row=>[row.name,JSON.parse(row.live)]));
+  }
+  section(key) {
+    const row=this.first("SELECT revision,live,draft FROM site_sections WHERE name=?",key);
+    return row ? {revision:row.revision,live:JSON.parse(row.live),draft:JSON.parse(row.draft)}
+               : {revision:0,live:null,draft:null};
+  }
+  saveSection(action,data) {
+    const key=data?.key;
+    if (!sections.has(key)) return fail("invalid",400);
+    const current=this.section(key);
+    if (current.revision!==data.revision) return fail("stale",409);
+    const publish=action==="section-publish";
+    const existing=new Set(this.db.exec("SELECT id FROM site_images WHERE section=?",key).toArray().map(row=>row.id));
+    const next=action==="section-discard" ? {doc:null,images:new Map()}
+      : normalizeSection(key,data.doc,publish,existing);
+    if (!next) return fail("invalid",400);
+    const live=publish ? next.doc : current.live;
+    const draft=publish ? null : next.doc;
+    const revision=current.revision+1;
+    const visible=imageIds(live), hidden=imageIds(draft);
+    for (const [id,body] of next.images) {
+      this.db.exec("INSERT INTO site_images VALUES(?,?,?,?)",id,key,body,Number(visible.has(id)));
+    }
+    for (const id of existing) {
+      if (!visible.has(id) && !hidden.has(id)) this.db.exec("DELETE FROM site_images WHERE id=?",id);
+      else this.db.exec("UPDATE site_images SET public=? WHERE id=? AND public<>?",Number(visible.has(id)),id,Number(visible.has(id)));
+    }
+    this.db.exec("INSERT OR REPLACE INTO site_sections VALUES(?,?,?,?)",key,revision,
+      live && JSON.stringify(live),draft && JSON.stringify(draft));
+    return json({revision,live,draft});
+  }
+  image(id,auth) {
+    const row=this.first("SELECT body,public FROM site_images WHERE id=? AND (public=1 OR ?=1)",id,Number(!!auth));
+    if (!row) return fail("missing",404);
+    const bytes=Uint8Array.from(atob(row.body),c=>c.charCodeAt(0));
+    const response=new Response(bytes,{headers:{...security,"Content-Type":"image/webp"}});
+    return row.public ? publicResponse(response) : response;
+  }
   change(op,data) {
+    if (["section-draft","section-publish","section-discard"].includes(op)) return this.saveSection(op,data);
     if (!data || data.revision!==this.revision()) return fail('stale',409);
     const id = data.id;
     if (op === 'publish' || op === 'draft') {
@@ -221,13 +343,8 @@ export class JournalStore {
     if (url.origin !== ORIGIN || !url.pathname.startsWith(PREFIX)) return fail('missing',404);
     const op = url.pathname.slice(PREFIX.length);
     const get = request.method==='GET';
-    if (get && op==='posts') {
-      const response=json({posts:this.posts()});
-      response.headers.set('Access-Control-Allow-Origin', WEBSITE);
-      response.headers.set('Cross-Origin-Resource-Policy','cross-origin');
-      response.headers.set('Cache-Control','no-store');
-      return response;
-    }
+    if (get && op==='posts') return publicResponse(json({posts:this.posts()}));
+    if (get && op==='site') return publicResponse(json({sections:this.publishedSite()}));
 
     if (get && op==='setup' && !this.client()) return startAuth(null);
     if (get && (op==='registered' || op==='callback')) return this.authorize(request,url,op);
@@ -250,7 +367,14 @@ export class JournalStore {
     }
     if (get && op==='desk') return auth ? json({owner:true}) : redirect(PREFIX+'login');
     if (get && op==='me') return json(auth ? this.privateDesk(auth.expires) : {owner:false});
+    if (get && op.startsWith("image/") && photoKey(op.slice(6))) return this.image(op.slice(6),auth);
     if (!auth) return fail('unauthorized',401);
+    if (get && op==='manage') {
+      const key=url.searchParams.get("key");
+      if (!sections.has(key)) return fail("invalid",400);
+      const drafts=this.db.exec("SELECT name FROM site_sections WHERE draft IS NOT NULL").toArray().map(row=>row.name);
+      return json({...this.section(key),drafts,expires:auth.expires});
+    }
     if (get) return fail('missing',404);
     if (Number(request.headers.get('Content-Length'))>1500000) return fail('size',413);
     const body = await request.text();
@@ -271,7 +395,7 @@ export function gateway(deskHTML) {
       const nonce=random();
       return new Response(deskHTML.replaceAll('__NONCE__',nonce),{headers:{
         ...security,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; img-src https://tangjh-jt.cv; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'"
+        'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; img-src 'self' data: https://tangjh-jt.cv; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'"
       }});
     } catch { return fail('unavailable',503); }
   }};

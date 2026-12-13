@@ -1,0 +1,93 @@
+/* Management shell. The journal editor retains its own dialog and tools. */
+:root {--glass:#08172ce8;--muted:#a6bcd2}
+html {scroll-padding-block:15px 125px}
+body {padding:0 clamp(14px,4.2vw,80px) 5vh;min-height:100vh;overflow-wrap:anywhere}
+body:before {background:radial-gradient(ellipse at 10% 0%,#1866944a,transparent 45%),linear-gradient(120deg,#020b18ed,#041126b8),var(--star-field) center/cover}
+.mast,.layout {max-width:1310px;margin:auto}
+.mast,.mast-links,.identity,.log-head,.head-title,.row-head,.commit-bar,.commit-bar>div,.photo {display:flex;align-items:center;gap:14px}
+.mast,.log-head,.head-title,.row-head,.commit-bar {justify-content:space-between}
+.mast {border-bottom:1px solid var(--line);padding:20px 0;margin-bottom:34px}
+.identity {font-size:1.17rem;font-weight:650;letter-spacing:.06em}
+.mast-links,.log-head a,.back-link,#status a {font-size:.9rem;color:var(--accent)}
+.mast-links button {background:none;padding:0 0 0 16px;border-left:1px solid var(--line);color:var(--muted)}
+.mast-links :hover,.back-link:hover,.log-head a:hover {color:white}
+.layout {display:grid;grid-template-columns:222px minmax(0,1fr);gap:clamp(24px,4vw,62px);align-items:start}
+main {margin:0;width:100%;min-width:0}
+aside {position:sticky;top:16px}
+aside .desk-code,.owner-id {padding:8px 14px}
+.owner-id {color:#a1cfda;font-size:.83rem;margin-top:12px}
+.owner-id:before {content:"";display:inline-block;width:6px;height:6px;background:#89ffce;box-shadow:0 0 9px #54ffbd;margin:0 10px 2px 0;border-radius:50%}
+#channels {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0 18px;margin:0}
+#channels a {width:100%;display:flex;gap:12px;align-items:center;color:#b7cade;padding:8px 12px;border:1px solid transparent;border-radius:8px;font-size:.96rem}
+#channels img {object-fit:contain;transform:scale(1.15)}
+#channels a:hover {background:#14304b9c;color:#fff}
+#channels a[aria-current] {background:linear-gradient(112deg,#113b55,#112340aa);border-color:#64dff584;color:#adf4ff}
+#channels a :is(small,b) {margin-left:auto;font:12px/1.5 var(--font-mono);color:#7795ae}
+#channels a b {color:#ffdc99}
+#status {background:#14384c;border-left:2px solid var(--accent);padding:12px 18px;margin-bottom:16px;font-size:.92rem}
+#status.problem {color:#ffd8cd;background:#381d2b;border-color:#f1a193}
+.head-title,.log-head {margin:6px 0 16px}
+.desk-code {letter-spacing:.1em;font-size:.77rem}
+#scope h1,#desk h1 {font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.3;margin-top:8px}
+#fields {border:none;padding:0;margin:0;min-width:0}
+.panel,.commit-bar {padding:clamp(16px,2.5vw,30px);border:1px solid var(--line);background:var(--glass);border-radius:13px;margin:0 0 18px}
+.panel h2 {font-size:1.1rem;font-weight:600}
+.panel h2 small {color:var(--accent);margin-left:6px}
+.panel label.field {display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:#cadaee;min-width:0}
+.field-pair {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field-pair+.field,.panel>*+.field,.item-edit>*+.field,.field-pair:not(:first-child),.panel .photo,.back-link {margin-top:16px}
+.panel .field-pair .field {margin-top:0}
+.panel :is(input:not([type=file]),select,textarea) {font:1rem/1.6 var(--sans);padding:10px 12px;width:100%;border:1px solid #96bdea44;color:var(--text);background:#030f22;border-radius:7px;resize:vertical;outline:0}
+.panel :is(input,select,textarea):focus,.upload:focus-within {border-color:var(--accent);box-shadow:0 0 0 2px #87e7ff22}
+.panel ::placeholder {color:#7088a4}
+.outline,.primary,.upload,.quiet {font-size:.9rem;line-height:1.6;padding:9px 15px;border:1px solid #85e0ff70;border-radius:7px;color:#baf3ff;background:#103047;white-space:nowrap}
+.primary {background:#93ebfa;color:#071825;font-weight:650}
+.quiet {padding:7px 9px;color:#a9d3e9;border-color:transparent;background:transparent}
+.quiet.danger {color:#ffac9f}
+:is(.outline,.primary,.quiet,.upload):hover {filter:brightness(1.22);border-color:#84defd}
+#scope button:disabled {cursor:default;opacity:.34}
+.upload {display:inline-block;cursor:pointer;position:relative;overflow:hidden;vertical-align:middle}
+.upload input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.photo img {width:106px;height:84px;border-radius:8px;object-fit:cover}
+.photo small {display:block;color:var(--muted);margin-top:6px}
+.item-list {display:grid;gap:5px;max-height:245px;overflow:auto;margin-top:16px}
+.item-list button {padding:9px 12px;text-align:left;border:1px solid transparent;background:#101f37;border-radius:6px;display:flex;align-items:center;gap:16px}
+.item-list button small {color:var(--muted);font-family:var(--font-mono)}
+.item-list button[aria-pressed=true] {color:#aaefff;background:#113549;border-color:#5fcef579}
+.item-edit,.proof-card {padding-top:18px;border-top:1px solid var(--line);margin-top:22px}
+.back-link {display:inline-block}
+.proof p {white-space:pre-wrap;margin:10px 0;color:#dceafd}
+.proof small,.empty {color:var(--muted)}
+.proof h2 {font-size:1.4rem}
+.proof-card img {display:block;max-width:100%;max-height:320px;object-fit:contain;margin-bottom:12px}
+.commit-bar {position:sticky;bottom:10px;padding:13px 18px;background:#0a1d33f7;box-shadow:0 5px 30px #010612bb;z-index:1;border-color:#82e8ff55}
+.commit-bar>div {gap:8px;flex-wrap:wrap}
+#feedback {font-size:.85rem;color:#aeccdc}
+#logs .journal-tools button[data-journal="logout"] {display:none}
+@media(max-width:960px) {
+ .layout {display:block}
+ .mast {margin-bottom:14px}
+ aside {position:static}
+ aside .desk-code,.owner-id {display:none}
+ #channels {display:flex;overflow-x:auto;flex-wrap:nowrap;gap:6px;padding:5px 0 12px;margin-bottom:16px;scrollbar-width:thin}
+ #channels a {width:auto;flex:none;gap:7px;padding:7px 9px;font-size:.9rem;background:#102341aa}
+ #channels img {width:24px;height:24px}
+ #channels a small {display:none}
+}
+@media(max-width:650px) {
+ .mast {gap:8px;padding:13px 0}
+ .identity,.mast-links {gap:7px;font-size:.82rem}
+ .identity img {width:26px;height:26px}
+ .mast-links button {padding-left:8px}
+ .field-pair {grid-template-columns:1fr}
+ .commit-bar {flex-wrap:wrap;gap:6px;bottom:5px;padding:9px 12px}
+ .commit-bar>div {width:100%;justify-content:space-between}
+ .commit-bar .primary,.commit-bar .outline {flex:1}
+ .commit-bar .quiet {padding:0}
+ .quiet {padding:5px}
+ .row-head,.photo {flex-wrap:wrap;gap:6px}
+ .log-head a {font-size:.8rem}
+ .log-head {gap:4px}
+ .desk-code {font-size:.67rem}
+ .outline,.primary,.upload {padding:8px 12px}
+}

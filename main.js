@@ -4,8 +4,14 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const { languages, index, text } = NotebookLanguage;
   const demo = window.SITE_DATA;
-  const catalog = window.FIELDNOTES_FILE || NotebookSample.content;
-  const profile = catalog.profile;
+  let published = {}, catalog = window.FIELDNOTES_FILE || NotebookSample.content;
+  let profile = catalog.profile;
+  const service="https://tangjh-field-journal.561809993.workers.dev/api/journal/";
+  const photo = id => /^img-[\w-]{43}$/.test(id||"") ? service+"image/"+id : "";
+  function resource(item) {
+    if (!/^https:\/\//i.test(item.url||"")) return "";
+    return `<a class="text-link site-resource" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.linkText || new URL(item.url).hostname)} ↗</a>`;
+  }
   const samples = new Map(NotebookSample.content.entries.map(entry => [entry.id, entry]));
   const tracks = ["ai", "vision", "embodied", "neuro"];
   const trackLooks = {ai:"ringed", vision:"earth", embodied:"mars", neuro:"binary"};
@@ -75,7 +81,15 @@
   const t = key => (!types[key] && labels[key] ? labels[key][index(lang)] : text(key,lang));
   const tr = value => NotebookSample.dictionary.get(value)?.[index(lang)] ?? value ?? "";
   const link = (sector, entry) => "#" + sector.id + (entry ? "/" + encodeURIComponent(entry.id) : "");
-  const sectionName = id => t(id === browsePortal.id ? browsePortal.key : sectorById.get(id).key);
+  function sectionName(id) {
+    const label=published[id]?.label;
+    if (label && label!==AtlasContent.sections[id]?.label) return label;
+    return t(id === browsePortal.id ? browsePortal.key : sectorById.get(id).key);
+  }
+  function introduction(id) {
+    const intro=published[id]?.intro;
+    return intro!==undefined && intro!==AtlasContent.sections[id].intro ? intro : labels[id][index(lang)];
+  }
   const journal = createJournal({
     esc, language: () => index(lang), published: catalog.entries.filter(e => e.kind === "post"),
     onRefresh() {
@@ -157,7 +171,7 @@
     $("orbit-guides-label").textContent = t("orbitGuides");
     $("brand").textContent = tr(profile.brand);
     $("home-kicker").textContent = t("profile");
-    $("home-title").textContent = profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
+    $("home-title").textContent = !profile.name || profile.name === NotebookSample.content.profile.name ? t("atlasTitle") : tr(profile.name);
     $("home-intro").textContent = tr(profile.intro);
     $("explore").innerHTML = esc(t("explore")) + ' <svg aria-hidden="true" viewBox="0 0 28 20"><path d="M1 10h24m-8-8 8 8-8 8"/></svg>';
     $("browse-link").innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 24"><rect x="3.5" y="1" width="13" height="21" rx="6.5"/><path d="M10 6v4"/></svg>' + esc(t("browse"));
@@ -167,13 +181,13 @@
     const codes = ["FIELDS","RESULTS","CAREER","PROJECTS","COMMUNITY","INTERESTS","JOURNAL"];
     const sectorCard = (s,i) => `<a href="${link(s)}" style="--c:${s.color}">
       <span aria-hidden="true" class="nav-world planet t-${s.type}"></span>
-      <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[i]}</small><strong>${esc(t(s.key))}</strong></span></a>`;
+      <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[i]}</small><strong>${esc(sectionName(s.id))}</strong></span></a>`;
     $("dock").innerHTML = sectors.map(sectorCard).join("");
     $("sector-nav").setAttribute("aria-label", t("overview"));
     $("sector-nav").innerHTML = sectors.map(sectorCard).join("");
     homeOverview();
     universe.labels(sectionName);
-    $("sun").title = t("about");
+    $("sun").title = sectionName("profile");
     motionControl();
   }
   function parse() {
@@ -194,6 +208,7 @@
     return [isSample(entry) ? t("sampleEntry") : "", tracks.includes(entry.track) ? t(entry.track) : "", tr(entry.period)].filter(Boolean).map(esc).join(" · ");
   }
   function imageFor(entry, sector) {
+    if (photo(entry.image)) return photo(entry.image);
     if (hasDemo(entry)) return "./art/cloud-slice.webp";
     const covers = {
       "atlas-example-handoff": "nebula-heic1518a",
@@ -218,14 +233,14 @@
         ${i === 0 && entry.summary ? `<span class="overview-excerpt">${esc(tr(entry.summary))}</span>` : ""}</a></li>`).join("");
       return `<section class="chapter" id="chapter-${s.id}" style="--accent:${s.color}">
         <div class="chapter-panel"><a class="chapter-cover" href="${link(s)}" style="--scene-image:url('${sceneFor(s)}')">
-          <span class="eyebrow" dir="ltr">${sectorCode(s)} &nbsp; / &nbsp; ${clouds[s.id].object}</span><h3>${esc(t(s.key))}</h3></a>
-        <div class="chapter-copy"><p>${esc(labels[s.id][index(lang)])}</p>
+          <span class="eyebrow" dir="ltr">${sectorCode(s)} &nbsp; / &nbsp; ${clouds[s.id].object}</span><h3>${esc(sectionName(s.id))}</h3></a>
+        <div class="chapter-copy"><p>${esc(introduction(s.id))}</p>
         ${rows ? `<ul class="overview-entries">${rows}</ul>` : `<p>${esc(t("empty"))}</p>`}
         <a class="chapter-go" href="${link(s)}">${esc(t("openSurface"))} →</a></div></div></section>`;
     }).join("");
     const credits = [origin, ...homePortals].filter(s => clouds[s.id].image).map(s => {
       const cloud = clouds[s.id];
-      return `<dt><a href="https://esahubble.org/images/${cloud.image}/">${esc(t(s.key))} · <bdi>${cloud.object}</bdi></a></dt><dd><bdi>${esc(cloud.credit)}</bdi></dd>`;
+      return `<dt><a href="https://esahubble.org/images/${cloud.image}/">${esc(sectionName(s.id))} · <bdi>${cloud.object}</bdi></a></dt><dd><bdi>${esc(cloud.credit)}</bdi></dd>`;
     }).join("");
     $("home-overview").innerHTML = `<header class="overview-head"><h2 id="overview-title" tabindex="-1">${esc(t("overview"))}</h2></header><div class="chapters">${sections}</div>
       <details class="photo-credits"><summary>${esc(t("credits"))}</summary><p>ESA/Hubble · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><dl>${credits}</dl></details>`;
@@ -247,7 +262,7 @@
     const looks = ["ringed","earth","mars","binary","frost","volcanic","gas","aurora"].filter(type => type !== sector.type);
     const usedLooks = new Set();
     const allPlaces = sector === origin
-      ? sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:t(s.key), summary:labels[s.id][index(lang)], url:link(s), action:t("openSurface")}))
+      ? sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:sectionName(s.id), summary:introduction(s.id), url:link(s), action:t("openSurface")}))
       : entries.map((entry,i) => {
         if (i % pageSize === 0) usedLooks.clear();
         const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[(i + skinOffset) % looks.length];
@@ -343,9 +358,9 @@
   }
   function tile(s,entry,number) {
     const timeline = s.layout === "timeline";
-    const illustrated = !timeline;
+    const illustrated = !timeline || !!photo(entry.image);
     const copy = `<p class="meta"><span class="entry-index">${String(number).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
-    return `<a class="${timeline ? "record" : "tile"}" href="${esc(link(s,entry))}">${illustrated ? `<img src="${imageFor(entry,s)}" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
+    return `<a class="${timeline ? "record" : "tile"}${timeline && illustrated ? " with-cover" : ""}" href="${esc(link(s,entry))}">${illustrated ? `<img src="${esc(imageFor(entry,s))}" referrerpolicy="no-referrer" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
   }
   function filters(route) {
     if (route.id !== "research") return "";
@@ -369,16 +384,16 @@
       const target = sectors.find(section => section.kind === x.kind);
       return target ? `<a class="text-link" href="${esc(link(target,x))}">${esc(tr(x.title))} →</a>` : "";
     }).join("");
-    return `<div class="reader">${tr(e.detail).split(/\n\s*\n/).map(p => '<p>'+esc(p)+'</p>').join("")}${hasDemo(e) ? experiment() : ""}${more ? `<h2>${esc(t("related"))}</h2><div class="related">${more}</div>` : ""}</div>`;
+    return `<div class="reader">${tr(e.detail).split(/\n\s*\n/).map(p => '<p>'+esc(p)+'</p>').join("")}${resource(e)}${hasDemo(e) ? experiment() : ""}${more ? `<h2>${esc(t("related"))}</h2><div class="related">${more}</div>` : ""}</div>`;
   }
   function about() {
     const email = profile.email && `<a class="text-link" href="mailto:${esc(encodeURIComponent(profile.email))}">${esc(profile.email)}</a>`;
-    return `<div class="reader profile-note"><p>${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
-      <div class="related">${email || ""}<a class="text-link" href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener">${esc(t("source"))} ↗</a></div></div>`;
+    return `<div class="reader profile-note">${photo(profile.image) ? `<img class="site-portrait" alt="" src="${esc(photo(profile.image))}">` : ""}${profile.name && profile.name!==NotebookSample.content.profile.name ? `<h2 class="site-name">${esc(profile.name)}</h2>` : ""}<p class="site-bio">${esc(tr(profile.bio))}</p><p>${[tr(profile.role),tr(profile.location)].filter(Boolean).map(esc).join(" · ")}</p>
+      <div class="related">${email || ""}${resource(profile)}<a class="text-link" href="https://github.com/J-TTTT/personal_web" target="_blank" rel="noopener">${esc(t("source"))} ↗</a><a href="${service}login" class="text-link site-owner">${lang==="zh-Hans"?"站长登录":lang==="zh-Hant"?"站長登入":"Owner sign-in"} ↗</a></div></div>`;
   }
   function sectorPage(route,heading) {
     const s = route.sector;
-    const name = t(s.key), sub = s === origin ? tr(profile.intro) : labels[s.id][index(lang)];
+    const name = sectionName(s.id), sub = s === origin ? tr(profile.intro) : introduction(s.id);
     const isJournal = s.id === "journal";
     const actions = isJournal ? journal.actions() : `
             <button type="button" data-jump="planet-map">${esc(t("surface"))} <span aria-hidden="true">↓</span></button>
@@ -400,7 +415,7 @@
     target.scrollIntoView({block:"start",behavior:moves() ? "smooth" : "instant"});
   });
   function homeAbout() {
-    const heading = `<h2 tabindex="-1" id="home-about-title">${esc(t("about"))}</h2>`;
+    const heading = `<h2 tabindex="-1" id="home-about-title">${esc(sectionName("profile"))}</h2>`;
     $("home-about").innerHTML = sectorPage({sector:origin},heading) +
       `<div class="inner"><a class="browse-link" href="#browse">${esc(t("overview"))} ↓</a></div>`;
     mountMap(origin);
@@ -420,7 +435,7 @@
     } else {
       nav.scrollLeft = 0;
     }
-    const name = t(s.key), title = e ? tr(e.title) : name;
+    const name = sectionName(s.id), title = e ? tr(e.title) : name;
     const crumb = `<nav class="crumb inner" aria-label="${esc(t("mapLabel"))}"><a href="#home">← ${esc(t("map"))}</a><span aria-hidden="true">/</span>${e ? `<a href="${link(s)}">${esc(name)}</a> <span aria-hidden="true">/</span> <span aria-current="page">${esc(t("details"))}</span>` : `<span aria-current="page">${esc(name)}</span>`}</nav>`;
     const i = allSectors.indexOf(s), next = allSectors[(i + 1) % allSectors.length];
     const prev = allSectors[(i + allSectors.length - 1) % allSectors.length];
@@ -429,12 +444,12 @@
     const page = e && s.id === "journal" ? journal.article(e) : e
       ? `<div class="inner"><article class="reading-sheet">
           <div class="reading-strip" dir="ltr"><span>SECTOR ${sectorCode(s)} &nbsp; / &nbsp; ${esc(s.en.toUpperCase())}</span><span>LOG · ${String(sectionEntries(s).indexOf(e)+1).padStart(2,"0")}</span></div>
-          <img class="reading-art" src="${imageFor(e,s)}" alt="">
+          <img class="reading-art" src="${esc(imageFor(e,s))}" referrerpolicy="no-referrer" alt="">
           <div class="reading-body"><header class="reading-head"><p class="eyebrow">${meta(e) || esc(name)}</p>${heading}<p class="lead">${esc(tr(e.summary))}</p></header>
           ${reading(s,e)}</div></article></div>`
       : sectorPage(route,heading);
     const overviewUrl = s === origin ? "#browse" : "#browse/" + s.id;
-    $("destination").innerHTML = crumb + page + `<nav class="inner switcher" aria-label="${esc(t("related"))}">${e ? `<a href="${link(s)}">← ${esc(name)}</a>` : `<a href="${link(prev)}">← ${esc(t(prev.key))}</a>`}<a href="${overviewUrl}">${esc(t("overview"))}</a>${!e ? `<a href="${link(next)}">${esc(t(next.key))} →</a>` : ""}</nav>`;
+    $("destination").innerHTML = crumb + page + `<nav class="inner switcher" aria-label="${esc(t("related"))}">${e ? `<a href="${link(s)}">← ${esc(name)}</a>` : `<a href="${link(prev)}">← ${esc(sectionName(prev.id))}</a>`}<a href="${overviewUrl}">${esc(t("overview"))}</a>${!e ? `<a href="${link(next)}">${esc(sectionName(next.id))} →</a>` : ""}</nav>`;
     if (!e) mountMap(s,route.track);
     PlanetMotion.mount($("destination").querySelector(".world-system"));
     if (e && hasDemo(e)) window.mountCloudSlice($("destination").querySelector(".cloud-demo"));
@@ -448,7 +463,7 @@
   const navigationType = performance.getEntriesByType("navigation")[0]?.type;
   const resumed = navigationType === "reload" ||
     (navigationType === "navigate" && history.state?.atlasVisit?.hash === location.hash);
-  if (location.hash && resumed && !/^#journal\/[^/?]+/.test(location.hash) && !parse().entry) {
+  if (location.hash && resumed && !/^#(?:journal|projects|research|research-log|work|social|hobbies)\/[^/?]+/.test(location.hash) && !parse().entry) {
     pageUrl.hash = "";
     history.replaceState(history.state, "", pageUrl.href);
   }
@@ -613,4 +628,29 @@
   chrome();
   render();
   journal.sync();
+  // Fetch only snapshots explicitly published by the owner. A slow or offline
+  // service must not block the star map or reset the reader's chosen route.
+  let syncing=false, snapshot="{}";
+  async function syncSite() {
+    if (syncing || location.origin!=="https://tangjh-jt.cv") return;
+    syncing=true;
+    try {
+      const response=await fetch(service+"site",{credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(16000)});
+      if (!response.ok) return;
+      const {sections}=await response.json();
+      const next=JSON.stringify(sections);
+      if (next===snapshot) return;
+      const fresh=AtlasContent.catalog(sections);
+      published=sections;
+      catalog=fresh;
+      profile=catalog.profile;
+      snapshot=next;
+      chrome();
+      render({language:true});
+    } catch { /* Keep the last successful render on a connection failure. */ }
+    finally {syncing=false;}
+  }
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncSite(); });
+  window.addEventListener("pageshow",event=>{ if(event.persisted) syncSite(); });
+  syncSite();
 })();
