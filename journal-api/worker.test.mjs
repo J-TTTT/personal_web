@@ -116,3 +116,32 @@ test("Private GitHub app registration, owner-only login and editorial lifecycle"
   db.exec("UPDATE sessions SET expires=0");
   await status("publish",401,another,{revision:7,item:note});
 });
+
+test("Registration can resume in the same tab after a temporary failure without leaking credentials",async t=>{
+  const {db,send}=fixture();
+  t.after(()=>db.close());
+  let recover=false;
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Accept,'application/vnd.github+json');
+    assert.equal(options.body,'');
+    if(!recover)return new Response("private upstream detail",{status:403,headers:{"x-ratelimit-remaining":"0"}});
+    return Response.json({owner:{id:98725770},client_id:"app-id",client_secret:"private"});
+  });
+  const start=await send("setup");
+  const state=(await start.text()).match(/apps\/new\?state=([\w-]+)/)[1];
+  const retry=()=>send("registered?state="+state+"&code=fixture-code",flowCookie(start));
+  const failure=await retry();
+  assert.equal(failure.status,503);
+  assert.equal(failure.headers.get("referrer-policy"),"no-referrer");
+  assert.equal(failure.headers.has("set-cookie"),false);
+  const page=await failure.text();
+  assert.match(page,/HTTP 403/);
+  assert.match(page,/限制了请求频率/);
+  assert.doesNotMatch(page,/fixture-code|private upstream detail/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM auth").get().n,0);
+  recover=true;
+  assert.match((await retry()).headers.get("location"),/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+  assert.equal((await retry()).headers.get("location"),"/api/journal/login");
+  assert.equal((await send("setup")).status,401);
+});

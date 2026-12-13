@@ -44,8 +44,39 @@ const githubHeaders = {Accept:'application/json','User-Agent':'tangjh-journal'};
 async function github(url,options={}) {
   const result = await fetch(url, { ...options, headers:{...githubHeaders,...options.headers},
     redirect:'error', signal:AbortSignal.timeout(12000) });
-  if (!result.ok) throw new Error('GitHub unavailable');
+  if (!result.ok) {
+    // Keep provider bodies, request URLs and credentials out of errors and logs.
+    const err = new Error('GitHub unavailable');
+    err.status = result.status;
+    err.throttled = result.status === 429 || result.headers.get('x-ratelimit-remaining') === '0';
+    throw err;
+  }
   return result.json();
+}
+
+// A failed exchange must not strand the owner on the public reader page.
+// A short-lived registration code can be retried in the same tab. Never
+// interpolate the code, the provider's message, or a request URL into HTML.
+function authFailure(step,err) {
+  const setup = step === 'registered';
+  const status = Number.isInteger(err?.status) ? 'HTTP '+err.status : '连接未完成';
+  const reason = err?.throttled ? 'GitHub 暂时限制了请求频率，请稍后再试。'
+    : '日志服务暂时未能完成与 GitHub 的连接。';
+  const next = setup ? '请在当前标签页刷新重试，无需再次创建应用。请勿分享本页网址。'
+    : '应用已经连接，可以重新登录。';
+  const nonce = random();
+  return new Response(`<!doctype html><html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星际日志 · 连接未完成</title>
+<style nonce="${nonce}">body{color:#ecf6ff;background:#050e20;font:16px/1.8 system-ui,sans-serif;max-width:36rem;margin:15vh auto;padding:2rem;border-top:2px solid #81ecff}a,small{color:#81ecff}h1{font-size:1.6rem}</style>
+<small>07　/　FIELD JOURNAL　·　${status}</small>
+<h1>${setup?'GitHub 应用尚未连接':'站长登录尚未完成'}</h1>
+<p>${reason}</p><p>${next}</p>
+${setup?'':'<p><a href="'+PREFIX+'login">重新登录</a></p>'}
+<a href="${WEBSITE}/#journal">返回星际日志</a></html>`,{
+    status:503,headers:{...security,'Content-Type':'text/html; charset=utf-8',
+      'Content-Security-Policy':security['Content-Security-Policy']+"; style-src 'nonce-"+nonce+"'"}
+  });
 }
 
 // Register a private, permissionless GitHub App once. Its OAuth credentials
@@ -120,8 +151,10 @@ export class JournalStore {
     if (!flow) return finish('cancelled');
     try {
       if (step === 'registered') {
-        if (this.client()) return finish('configured');
-        const app = await github('https://api.github.com/app-manifests/'+encodeURIComponent(flow.code)+'/conversions',{method:'POST'});
+        if (this.client()) return redirect(PREFIX+'login');
+        const app = await github('https://api.github.com/app-manifests/'+encodeURIComponent(flow.code)+'/conversions',{
+          method:'POST',body:'',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10'}
+        });
         if (app.owner?.id !== OWNER || !app.client_id || !app.client_secret) return finish('denied');
         const client = {id:app.client_id, secret:app.client_secret};
         this.db.exec("INSERT OR IGNORE INTO auth VALUES('github',?)",JSON.stringify(client));
@@ -141,7 +174,7 @@ export class JournalStore {
       this.db.exec('DELETE FROM sessions WHERE expires<=? OR hash=?',now(),previous);
       this.db.exec('INSERT INTO sessions VALUES(?,?)',hash,now()+lifetime);
       return finish('',cookie(SESSION,value,lifetime));
-    } catch { return finish('unavailable'); }
+    } catch (err) { return authFailure(step,err); }
   }
   posts() {
     return this.db.exec('SELECT body FROM posts ORDER BY rowid DESC').toArray().map(x=>JSON.parse(x.body));
