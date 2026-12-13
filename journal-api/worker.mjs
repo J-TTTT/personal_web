@@ -42,8 +42,9 @@ const appURL = ORIGIN+PREFIX+'registered';
 const callbackURL = ORIGIN+PREFIX+'callback';
 const githubHeaders = {Accept:'application/json','User-Agent':'tangjh-journal'};
 async function github(url,options={}) {
+  // Do not forward credentials to redirects. Handle 3xx as a failed response.
   const result = await fetch(url, { ...options, headers:{...githubHeaders,...options.headers},
-    redirect:'error', signal:AbortSignal.timeout(12000) });
+    redirect:'manual', signal:AbortSignal.timeout(12000) });
   if (!result.ok) {
     // Keep provider bodies, request URLs and credentials out of errors and logs.
     const err = new Error('GitHub unavailable');
@@ -59,7 +60,8 @@ async function github(url,options={}) {
 // interpolate the code, the provider's message, or a request URL into HTML.
 function authFailure(step,err) {
   const setup = step === 'registered';
-  const status = Number.isInteger(err?.status) ? 'HTTP '+err.status : '连接未完成';
+  const status = Number.isInteger(err?.status) ? 'HTTP '+err.status :
+    ({TypeError:'请求创建失败',SyntaxError:'响应格式异常',TimeoutError:'请求超时',AbortError:'请求中断'})[err?.name] || '连接未完成';
   const reason = err?.throttled ? 'GitHub 暂时限制了请求频率，请稍后再试。'
     : '日志服务暂时未能完成与 GitHub 的连接。';
   const next = setup ? '请在当前标签页刷新重试，无需再次创建应用。请勿分享本页网址。'
@@ -85,7 +87,7 @@ async function startAuth(client) {
   const verifier = random();
   const step = client ? 'callback' : 'registered';
   const state = await digest(step+':'+verifier);
-  const flowCookie = cookie(FLOW,verifier,600);
+  const flowCookie = cookie(FLOW,verifier,client ? 600 : 3600);
   if (!client) {
     const manifest = {
       name:'Tangjh Field Journal '+random().slice(0,6), url:WEBSITE,

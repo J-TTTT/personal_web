@@ -123,12 +123,14 @@ test("Registration can resume in the same tab after a temporary failure without 
   let recover=false;
   t.mock.method(globalThis,"fetch",async (url,options)=>{
     assert.equal(options.method,'POST');
+    assert.equal(options.redirect,'manual');
     assert.equal(options.headers.Accept,'application/vnd.github+json');
     assert.equal(options.body,'');
     if(!recover)return new Response("private upstream detail",{status:403,headers:{"x-ratelimit-remaining":"0"}});
     return Response.json({owner:{id:98725770},client_id:"app-id",client_secret:"private"});
   });
   const start=await send("setup");
+  assert.match(start.headers.get("set-cookie"),/Max-Age=3600/);
   const state=(await start.text()).match(/apps\/new\?state=([\w-]+)/)[1];
   const retry=()=>send("registered?state="+state+"&code=fixture-code",flowCookie(start));
   const failure=await retry();
