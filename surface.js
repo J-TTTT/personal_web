@@ -1,5 +1,4 @@
-// A fixed elevation field for each fictional planet. Coordinates are shared by its
-// relief, graticule and places, so filtering an entry never moves its marker.
+// Keep marker positions fixed on the illustrated terrain when filtering entries.
 window.PlanetSurface = (() => {
   const worlds = {
     education:      {seed:13, mode:"craters", color:[242,181,114]},
@@ -82,22 +81,6 @@ window.PlanetSurface = (() => {
     const w=canvas.width, h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.drawImage(cache.get(id),0,0,w,h);
-    ctx.strokeStyle="rgba(213,233,255,.36)";
-    ctx.lineWidth=1;
-    ctx.beginPath();
-    for (let x=0;x<w;x+=w/96) {
-      ctx.moveTo(x,0);ctx.lineTo(x,7);ctx.moveTo(x,h);ctx.lineTo(x,h-7);
-    }
-    for (let y=0;y<h;y+=h/48) {
-      ctx.moveTo(0,y);ctx.lineTo(7,y);ctx.moveTo(w,y);ctx.lineTo(w-7,y);
-    }
-    ctx.stroke();
-    ctx.strokeStyle="rgba(200,225,245,.19)";
-    ctx.lineWidth=1;
-    ctx.beginPath();
-    for(let i=1;i<12;i++){ const x=w*i/12; ctx.moveTo(x,0);ctx.lineTo(x,h); }
-    for(let i=1;i<6;i++){ const y=h*i/6;ctx.moveTo(0,y);ctx.lineTo(w,y); }
-    ctx.stroke();
     ctx.setLineDash([5,7]);
     ctx.strokeStyle="rgba(246,247,235,.60)";
     ctx.lineWidth=2;

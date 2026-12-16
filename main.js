@@ -351,7 +351,6 @@
     root.tabIndex = -1;
     root.innerHTML = `<div class="map-heading"><h2><span class="index-tag" aria-hidden="true">01</span>${esc(t("surface"))}</h2><p>${esc(t("choosePlace"))}</p></div>
       <div class="survey"><div class="map-plot" dir="ltr"><canvas width="960" height="440" aria-hidden="true"></canvas>
-        <span class="latitude north" aria-hidden="true">60° N</span><span class="latitude equator" aria-hidden="true">0°</span><span class="latitude south" aria-hidden="true">60° S</span>
         <div class="map-pins" role="group" aria-label="${esc(t("surface"))}"></div></div>
         <div class="map-aside"><div class="place-preview" aria-live="polite" aria-atomic="true"></div>
         <div class="map-pages" ${sheets.length < 2 ? "hidden" : ""}></div></div></div>`;
@@ -363,10 +362,7 @@
       chosenPlace.set(sector.id, place.id);
       if (visits.has(currentVisit)) visits.get(currentVisit).selected = place.id;
       for (const pin of pins.children) pin.setAttribute("aria-pressed",String(pin.dataset.place === place.id));
-      const [x,y] = PlanetSurface.coordinate(sector.id,place.index);
-      const latitude = Math.round(90-y*180), longitude = Math.round(x*360-180);
-      const coords = Math.abs(latitude)+"°"+(latitude>=0?"N":"S")+"  "+Math.abs(longitude)+"°"+(longitude>=0?"E":"W");
-      preview.innerHTML = `<div class="pin-header" dir="ltr"><span class="place-index" aria-hidden="true">PT · ${number(place)}</span><span>${coords}</span></div>
+      preview.innerHTML = `<span class="place-index" dir="ltr" aria-hidden="true">PT · ${number(place)}</span>
         <h3><a href="${esc(place.url)}">${esc(place.title)}</a></h3><p>${esc(place.summary)}</p><a class="chapter-go" href="${esc(place.url)}">${esc(place.action)} →</a>`;
     }
     function sheet() {
