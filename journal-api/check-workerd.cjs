@@ -59,7 +59,8 @@ async function check() {
   const options = {
     name:"journal-test",cf:false,compatibilityDate:config.compatibility_date,
     modules:[{type:"ESModule",path:join(__dirname,"worker.mjs"),contents:worker+'\nexport default gateway("demo desk");'},
-      {type:"ESModule",path:join(__dirname,"pages.mjs")}],
+      {type:"ESModule",path:join(__dirname,"pages.mjs")},
+      {type:"ESModule",path:join(__dirname,"visibility.mjs")}],
     durableObjects:{JOURNAL:{className:"JournalStore",useSQLite:true}},
     outboundService:github
   };

@@ -140,12 +140,13 @@ window.makeUniverse = function (sectors, clouds) {
   const system = $("#system");
   const sun = $("#sun");
   const paths = system.querySelector(".paths");
-  // One angular velocity preserves the spacing of all eight destinations.
-  // Use a slightly different ellipse for each group and keep labels facing the reader.
-  const orbits = new Map([["research",0],["research-log",1],["projects",2],
-    ["work",3],["social",4],["journal",5],["hobbies",6],["browse",7]]);
-  const lanes = [1.01, .89, 1.055];
-  const nodes = sectors.map(sector => {
+  // Rebuild only when a channel appears or disappears. Keep the remaining
+  // destinations equally spaced, irrespective of their original index.
+  const lanes=[1.01,.89,1.055];
+  let nodes=[];
+  function reset(list) {
+    for (const node of nodes) node.anchor.remove();
+    nodes=list.map((sector,index)=>{
     const anchor = document.createElement("a");
     anchor.href = "#" + sector.id;
     anchor.className = "planet-wrap";
@@ -153,9 +154,10 @@ window.makeUniverse = function (sectors, clouds) {
     anchor.style.setProperty("--sprite",clouds[sector.id].sprite);
     anchor.innerHTML = '<span class="nebula-image" aria-hidden="true"></span><span class="planet-label" dir="auto"><span class="zh"></span></span>';
     system.append(anchor);
-    const index = orbits.get(sector.id);
-    return {sector, anchor, lane:lanes[index%3], phase:Math.PI*(1.25+2*index/sectors.length)};
-  });
+    return {sector, anchor, lane:lanes[index%3], phase:Math.PI*(1.25+2*index/list.length)};
+    });
+  }
+  reset(sectors);
   let active = true, motion = true, inView = true, flight = false, frame = 0, last = 0, nextMeteor = 0;
   let rx, ry, tilt, angle = 0, coreSize;
   function drawGuides() {
@@ -199,7 +201,7 @@ window.makeUniverse = function (sectors, clouds) {
     cy = H * (small ? .43 : .469);
     mouse.x = cx; mouse.y = cy;
     tilt = small ? -.085 : -.135;
-    const maxLabel = Math.max(...nodes.map(n=>n.anchor.querySelector(".planet-label").offsetWidth));
+    const maxLabel = Math.max(0,...nodes.map(n=>n.anchor.querySelector(".planet-label").offsetWidth));
     const unit = small ? clamp(Math.min(W*.144,H*.144),44,79)
                        : clamp(Math.min(W*.072,H*.166),60,152);
     rx = Math.min(W*(small ? .38 : .248), (W-cx-Math.max(maxLabel,unit)/2-12)/1.065, H*.76);
@@ -246,9 +248,12 @@ window.makeUniverse = function (sectors, clouds) {
   document.addEventListener("visibilitychange", schedule);
   layout();
   return {
-    labels(textFor) {
-      sun.querySelector(".zh").textContent = textFor("profile");
-      sun.setAttribute("aria-label", textFor("profile"));
+    labels(textFor,list,showProfile) {
+      if(list.length!==nodes.length || nodes.some((n,i)=>list[i]!==n.sector)) reset(list);
+      sun.hidden=!showProfile;
+      sun.querySelector(".zh").textContent=showProfile?textFor("profile"):"";
+      if(showProfile) sun.setAttribute("aria-label",textFor("profile"));
+      else sun.removeAttribute("aria-label");
       for (const node of nodes) {
         const label = textFor(node.sector.id);
         node.anchor.querySelector(".zh").textContent = label;

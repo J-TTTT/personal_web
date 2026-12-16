@@ -35,7 +35,7 @@ window.createJournal = function createJournal(options) {
     title:"标题|標題|Title", date:"日期|日期|Date", category:"标签（选填）|標籤（選填）|Tag (optional)",
     body:"正文|內文|Body", close:"关闭|關閉|Close", unnamed:"未命名草稿|未命名草稿|Untitled draft",
     prompt:"今天有什么值得记下？|今天有什麼值得記下？|What would you like to remember?",
-    note:"只在私密草稿箱自动保存。点「公开发布」或「发布更新」后，访客才能看到这次改动。|只會自動儲存至私密草稿箱，發布後訪客才會看見。|Autosaved privately. Visitors only see the version you publish.",
+    note:"自动保存为私密草稿。点「应用设置」才会更新内容和可见性，隐藏整个分栏时所有文章仅站长可见。|只會自動儲存至私密草稿箱，發布後訪客才會看見。|Autosaved privately. Visitors only see the version you publish.",
     required:"请填写标题、日期和正文。|請填寫標題、日期和內文。|Enter a title, date and text.",
     confirm:"确认永久删除这篇内容？|確認永久刪除這篇內容？|Permanently delete this entry?",
     leave:"更改未能保存，仍要退出吗？|變更未能儲存，仍要離開嗎？|Changes could not be saved. Discard them?",
@@ -70,14 +70,17 @@ window.createJournal = function createJournal(options) {
     for (const group of ["posts","drafts"]) {
       if (!Array.isArray(data[group])) throw new Error(group);
       const ids = new Set();
-      result[group] = data[group].map(({ id, title, tag, period, detail }) => {
+      result[group] = data[group].map(({ id, title, tag, period, detail, titleEn, tagEn, detailEn, visibility }) => {
         if (![id,title,tag,period,detail].every(s => typeof s === "string") ||
             !/^post-\d+-\d+-\d+$/.test(id) || ids.has(id) ||
             (period && !dateOK(period)) || (group === "posts" && !(title.trim() && period && detail.trim()))) {
           throw new Error("Invalid record");
         }
         ids.add(id);
-        return { id, title, tag, period, detail };
+        const item={id,title,tag,period,detail};
+        for (const [key,value] of Object.entries({titleEn,tagEn,detailEn})) if (typeof value==="string") item[key]=value;
+        if (["public","unlisted","private"].includes(visibility)) item.visibility=visibility;
+        return item;
       });
     }
     return result;
@@ -105,7 +108,7 @@ window.createJournal = function createJournal(options) {
   }
   function entries() {
     const posts = [...shelf.posts.map(e=>({...e,managed:true})),...published];
-    return posts.map(e=>({...e,kind:"post",summary:e.summary||excerpt(e.detail||"")}))
+    return posts.map(e=>!onDesk && language()===2 ? {...e,title:e.titleEn||e.title,tag:e.tagEn||e.tag,detail:e.detailEn||e.detail} : e).map(e=>({...e,kind:"post",summary:e.summary||excerpt(e.detail||"")}))
       .sort((a,b)=>(b.period||"").localeCompare(a.period||""));
   }
   async function api(op,data) {
@@ -174,6 +177,7 @@ window.createJournal = function createJournal(options) {
       const result=await api(op,{ ...data,revision });
       if (epoch!==turn || !owner) return false;
       revision=result.revision;
+      if (op==="publish" && result.item) Object.assign(data.item,result.item);
       return true;
     } catch(error) {
       if (epoch!==turn) return false;
@@ -186,7 +190,7 @@ window.createJournal = function createJournal(options) {
     }
   }
   const button=(action,label=action,cls="")=>`<button type="button" class="${cls}" data-journal="${action}">${t(label)}</button>`;
-  const marker=()=>`<small>${t("public")}</small>`;
+  const marker=e=>`<small>${owner&&e.visibility==="private"?"私密":owner&&e.visibility==="unlisted"?"仅链接":t("public")}</small>`;
   function actions() {
     const all=`<button type="button" data-jump="entries">${t("list")} <span aria-hidden="true">↓</span></button>`;
     if (offline && !onDesk && location.origin!==live) return button("visit");
@@ -196,7 +200,7 @@ window.createJournal = function createJournal(options) {
   }
   function archive() {
     const rows = entries().map(e => `<a class="journal-row" href="${esc(route(e.id))}">
-      <time dir="ltr">${esc(e.period)}</time><div><div class="post-meta">${esc(e.tag)}${marker()}</div>
+      <time dir="ltr">${esc(e.period)}</time><div><div class="post-meta">${esc(e.tag)}${marker(e)}</div>
       <h3 dir="auto">${esc(e.title)}</h3><p dir="auto">${esc(e.summary)}</p></div><span aria-hidden="true">↗</span></a>`).join("");
     const tools = owner ? `<div class="journal-tools"><span class="desk-owner">J-TTTT</span>
       ${hasLegacy()?button("old"):""}${button("backup")}${button("import")}${button("logout")}
@@ -211,10 +215,10 @@ window.createJournal = function createJournal(options) {
     const draft=shelf.drafts.some(d=>d.id===e.id);
     const canEdit=owner && e.managed;
     return `<div class="inner"><article class="reading-sheet log-sheet" data-id="${esc(e.id)}">
-      <div class="reading-strip" dir="ltr"><span>07　/　FIELD JOURNAL</span><time>${esc(e.period)}</time></div>
-      <div class="reading-body"><header class="reading-head"><div class="post-meta">${esc(e.tag)}${marker()}</div>
+      <div class="reading-strip" dir="ltr"><span>09　/　FIELD JOURNAL</span><time>${esc(e.period)}</time></div>
+      <div class="reading-body"><header class="reading-head"><div class="post-meta">${esc(e.tag)}${marker(e)}</div>
       <h1 id="page-title" dir="auto" tabindex="-1">${esc(e.title)}</h1>
-      <div class="journal-tools">${canEdit?button("edit",draft?"back":"edit"):""}${button("copy")}${button("export")}${canEdit?button("withdraw","withdraw","danger")+button("logout"):""}</div></header>
+      <div class="journal-tools">${canEdit && e.share?`<a href="/api/journal/share/${esc(e.share)}" target="_blank" rel="noreferrer">打开分享链接 ↗</a>`:""}${canEdit?button("edit",draft?"back":"edit"):""}${button("copy")}${button("export")}${canEdit?button("withdraw","withdraw","danger")+button("logout"):""}</div></header>
       <div dir="auto" class="log-prose">${esc(e.detail)}</div></div></article></div>`;
   }
   function download(filename,type,text) {
@@ -277,7 +281,6 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
   function edit(record) {
     const e = record || { id:newId(), title:"", tag:"", detail:"", period:today() };
     editor = { id:e.id, dirty:false, version:0 };
-    const publicPost=shelf.posts.some(p=>p.id===e.id);
     dialog.innerHTML = header(record ? "edit" : "write") + `
       <form class="log-editor" novalidate>
         <div class="log-fields">
@@ -285,15 +288,17 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
           <div class="log-attributes"><label>${t("date")}<input name="period" type="date" required></label>
           <label>${t("category")}<input type="text" dir="auto" name="tag" maxlength="30"></label></div>
           <label>${t("body")}<textarea maxlength="100000" name="detail" dir="auto" placeholder="${t("prompt")}" required></textarea></label>
+          <label>保存后的可见性<select name="visibility"><option value="public">公开</option><option value="private">私密</option><option value="unlisted">仅链接访问</option></select></label>
+          <details class="english"><summary>英文版 · English</summary><label>Title<input name="titleEn" maxlength="140"></label><label>Category<input name="tagEn" maxlength="30"></label><label>Article<textarea name="detailEn" maxlength="100000"></textarea></label></details>
         </div>
         <div class="log-preview" hidden></div>
         <p class="log-note">${t("note")}</p>
         <footer><output role="status"></output><div class="journal-tools">
-          ${button("preview")}${button("draft")}<button class="primary" type="submit">${t(publicPost?"update":"save")}</button>
+          ${button("preview")}${button("draft")}<button class="primary" type="submit">应用设置</button>
         </div></footer>
       </form>`;
     const form = dialog.querySelector("form");
-    for (const name of ["title","tag","detail","period"]) form.elements.namedItem(name).value = e[name];
+    for (const name of ["title","tag","detail","period","titleEn","tagEn","detailEn","visibility"]) form.elements.namedItem(name).value = e[name] || (name==="visibility"?"public":"");
     form.oninput = () => {
       editor.version++;
       editor.dirty=true;
@@ -309,7 +314,7 @@ h1{line-height:1.4;margin:1.5em 0 1em}article{white-space:pre-wrap}
         form.querySelector("output").textContent=t("required");
         return;
       }
-      if (!confirm(t("publishConfirm"))) return;
+      if (!confirm(item.visibility==="private"?"应用修改并仅保留站长访问？":item.visibility==="unlisted"?"仅链接访问。任何拿到链接的人都能查看，确认继续？":t("publishConfirm"))) return;
       await finishEdit(async()=>{
         if (!await change("publish",{item})) return;
         shelf.posts=[item,...shelf.posts.filter(e=>e.id!==item.id)];

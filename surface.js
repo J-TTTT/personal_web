@@ -2,6 +2,8 @@
 // relief, graticule and places, so filtering an entry never moves its marker.
 window.PlanetSurface = (() => {
   const worlds = {
+    education:      {seed:13, mode:"craters", color:[242,181,114]},
+    honors:         {seed:17, mode:"islands", color:[233,196,109]},
     "profile":      {seed:3,  mode:"craters", color:[132,174,215]},
     "research-log": {seed:7,  mode:"ice",     color:[84,185,228]},
     research:       {seed:11, mode:"bands",   color:[162,120,241]},

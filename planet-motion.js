@@ -49,6 +49,7 @@ window.PlanetMotion = (() => {
 
   return {
     texture(type) {
+      type=type==="dunes"?"volcanic":type==="medal"?"aurora":type;
       return skins.has(type)
         ? `<video class="planet-spin" src="./art/world-${type}.mp4?v=light1" preload="none" muted loop playsinline disablepictureinpicture tabindex="-1"></video>`
         : "";

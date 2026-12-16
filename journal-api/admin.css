@@ -91,3 +91,13 @@ aside .desk-code,.owner-id {padding:8px 14px}
  .desk-code {font-size:.67rem}
  .outline,.primary,.upload {padding:8px 12px}
 }
+.privacy,.scope-row {display:flex;gap:1.3rem;align-items:center;flex-wrap:wrap}
+.privacy .field,.scope-row .field {min-width:11rem;margin:0}
+.privacy p,.english p,.guard-note {flex:1;min-width:180px;color:#aec7da;font-size:.87rem;margin:10px 0}
+.guard-note {border-inline-start:2px solid #ffcd85;padding:8px 15px;background:#f4be6310;color:#ffdfa7}
+.guard {display:flex;gap:.6rem;cursor:pointer;color:#ffcf95}
+.guard input {width:18px;accent-color:#71ddff}
+.english {border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+.english summary,.guard-note a,.journal-tools a {cursor:pointer;color:var(--accent)}
+.log-fields select {background:#0c1e31;color:inherit;padding:9px;border:1px solid var(--line)}
+@media(min-width:901px){aside{max-height:calc(100vh - 30px);overflow:auto;scrollbar-width:thin}}

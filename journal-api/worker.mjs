@@ -1,3 +1,4 @@
+import {project,visibleDoc,preferences,safeTransition,sharing,linkPage} from "./visibility.mjs";
 import { pagesClient } from "./pages.mjs";
 // The public site stays on Pages. Only /api/journal/* runs here.
 const ORIGIN = 'https://tangjh-field-journal.561809993.workers.dev';
@@ -157,13 +158,19 @@ function clean(item,publicPost) {
   if (![title,period,tag,detail].every(v=>typeof v==='string') ||
       title.length>140 || tag.length>30 || detail.length>100000 ||
       (period && !validDate(period)) || (publicPost && !(title.trim() && period && detail.trim()))) return null;
-  return {id,title,tag,period,detail};
+  const result={id,title,tag,period,detail};
+  for (const [field,max] of Object.entries({titleEn:140,tagEn:30,detailEn:100000})) {
+    if (item[field]===undefined) continue;
+    if (typeof item[field]!=="string" || item[field].length>max) return null;
+    result[field]=item[field];
+  }
+  return preferences(result,item) ? result : null;
 }
 
 // An independent pair of snapshots per section. Draft writes never touch
 // the public snapshot. The existing journal retains its own revision history.
 const sections = new Map(Object.entries({
-  profile:"", research:"topic", "research-log":"study", work:"work",
+  profile:"", education:"education", honors:"honor", research:"topic", "research-log":"study", work:"work",
   projects:"project", social:"social", hobbies:"interest", journal:""
 }));
 const photoKey = id => typeof id==="string" && /^img-[\w-]{43}$/.test(id);
@@ -187,6 +194,10 @@ function normalizeSection(key,raw,publishing,existing) {
     }
     return result;
   }
+  function optional(target,source,limits) {
+    const supplied=Object.entries(limits).filter(([name])=>source?.[name]!==undefined);
+    Object.assign(target,fields(source,Object.fromEntries(supplied)));
+  }
   function photo(value) {
     if (!value) return "";
     if (photoKey(value) && existing.has(value)) return value;
@@ -204,9 +215,17 @@ function normalizeSection(key,raw,publishing,existing) {
     return "";
   }
   const doc=fields(raw,{label:20,intro:600});
+  optional(doc,raw,{labelEn:80,introEn:1500});
+  if (raw.visibility!==undefined) {
+    if (!["public","private"].includes(raw.visibility)) return null;
+    doc.visibility=raw.visibility;
+  }
   if (publishing && !doc.label?.trim()) return null;
   if (key==="profile") {
     Object.assign(doc,fields(raw,{brand:40,name:80,role:160,location:100,bio:20000,email:254,url:1500,linkText:60}));
+    optional(doc,raw,{nameEn:100,roleEn:250,locationEn:160,bioEn:30000,brandEn:80,linkTextEn:80,
+      scholar:1500,github:1500,orcid:1500,cv:1500});
+    if (![doc.scholar,doc.github,doc.orcid,doc.cv].every(linked)) return null;
     doc.image=photo(raw.image);
     if (publishing && (!doc.brand?.trim() || (doc.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.email)))) return null;
     if (!linked(doc.url)) return null;
@@ -216,6 +235,20 @@ function normalizeSection(key,raw,publishing,existing) {
     const ids=new Set();
     for (const row of raw.entries) {
       const item=fields(row,{id:100,title:180,summary:1500,detail:60000,period:90,track:20,url:1500,linkText:60});
+      optional(item,row,{titleEn:400,periodEn:120,summaryEn:2600,detailEn:60000,linkTextEn:80});
+      if (!preferences(item,row,key==="research-log")) return null;
+      if (key==="research-log") {
+        optional(item,row,{status:30,category:16,venue:180,venueEn:180,authors:2500,authorsEn:2500,
+          highlight:140,highlightEn:140,paper:1500,code:1500,bibtex:1500,aliases:400});
+        if (!["","manuscript","submitted","review","rebuttal","accepted","published","preprint","completed","unknown"].includes(item.status||"") ||
+            !["","publication","patent","thesis"].includes(item.category||"")) return null;
+        if (publishing && !item.visibility && ["manuscript","review","submitted","rebuttal","unknown"].includes(item.status)) item.visibility="private";
+      }
+      if (key==="projects") {
+        optional(item,row,{group:12,contribution:5000,contributionEn:8000,result:5000,resultEn:8000,demo:1500,code:1500,video:1500});
+        if (!["","selected","earlier"].includes(item.group||"")) return null;
+      }
+      if (![item.paper,item.code,item.bibtex,item.video,item.demo].every(linked)) return null;
       if (!valid || !/^[a-z0-9][a-z0-9_-]*$/i.test(item.id) || ids.has(item.id) ||
           !["","ai","vision","embodied","neuro"].includes(item.track) ||
           !linked(item.url) || (publishing && !item.title.trim())) return null;
@@ -380,9 +413,10 @@ export class JournalStore {
     return {owner:true,expires,revision:this.revision(),posts:this.posts(),
       drafts:this.db.exec('SELECT body FROM drafts ORDER BY rowid DESC').toArray().map(x=>JSON.parse(x.body))};
   }
-  publishedSite() {
+  publicationData() {
     const rows=this.db.exec("SELECT name, live FROM site_sections WHERE live IS NOT NULL").toArray();
-    return Object.fromEntries(rows.map(row=>[row.name,JSON.parse(row.live)]));
+    const records=Object.fromEntries(rows.map(row=>[row.name,JSON.parse(row.live)]));
+    return project(records,this.posts());
   }
   section(key) {
     const row=this.first("SELECT revision,live,draft FROM site_sections WHERE name=?",key);
@@ -399,27 +433,42 @@ export class JournalStore {
     const next=action==="section-discard" ? {doc:null,images:new Map()}
       : normalizeSection(key,data.doc,publish,existing);
     if (!next) return fail("invalid",400);
+    if (publish) {
+      if (!safeTransition(next.doc,current.live,false)) return fail("protected",422);
+      if (current.live?.entries?.some(row=>row.blind && !next.doc.entries.some(item=>item.id===row.id))) return fail("protected",422);
+      for (const item of next.doc.entries||[]) {
+        const previous=current.live?.entries?.find(x=>x.id===item.id);
+        if (!safeTransition(item,previous,Array.isArray(data.unlock) && data.unlock.includes(item.id))) return fail("protected",422);
+        if (next.doc.visibility!=="private") sharing(item,previous,random);
+      }
+    }
     const live=publish ? next.doc : current.live;
     const draft=publish ? null : next.doc;
     const revision=current.revision+1;
-    const visible=imageIds(live), hidden=imageIds(draft);
+    const visible=imageIds(visibleDoc(live)), retained=new Set([...imageIds(live),...imageIds(draft)]);
     for (const [id,body] of next.images) {
       this.db.exec("INSERT INTO site_images VALUES(?,?,?,?)",id,key,body,Number(visible.has(id)));
     }
     for (const id of existing) {
-      if (!visible.has(id) && !hidden.has(id)) this.db.exec("DELETE FROM site_images WHERE id=?",id);
+      if (!retained.has(id)) this.db.exec("DELETE FROM site_images WHERE id=?",id);
       else this.db.exec("UPDATE site_images SET public=? WHERE id=? AND public<>?",Number(visible.has(id)),id,Number(visible.has(id)));
     }
     this.db.exec("INSERT OR REPLACE INTO site_sections VALUES(?,?,?,?)",key,revision,
       live && JSON.stringify(live),draft && JSON.stringify(draft));
-    return json({revision,live,draft});
+    if (!publish) return json({revision,live,draft});
+    const site=this.publicationData().sections;
+    const expected=visibleDoc(live);
+    const filtered=!!expected && (!site[key] || site[key].entries?.length!==expected.entries?.length);
+    return json({revision,live,draft,visible:Object.keys(site),filtered});
   }
   image(id,auth) {
     const row=this.first("SELECT body,public FROM site_images WHERE id=? AND (public=1 OR ?=1)",id,Number(!!auth));
     if (!row) return fail("missing",404);
+    const shown=row.public && Object.values(this.publicationData().sections).some(doc=>imageIds(doc).has(id));
+    if (!auth && !shown) return fail("missing",404);
     const bytes=Uint8Array.from(atob(row.body),c=>c.charCodeAt(0));
     const response=new Response(bytes,{headers:{...security,"Content-Type":"image/webp"}});
-    return row.public ? publicResponse(response) : response;
+    return shown ? publicResponse(response) : response;
   }
   change(op,data) {
     if (["section-draft","section-publish","section-discard"].includes(op)) return this.saveSection(op,data);
@@ -429,6 +478,10 @@ export class JournalStore {
       const item = clean(data.item,op==='publish');
       if (!item) return fail('invalid',400);
       if (op === 'publish') {
+        const old=this.first("SELECT body FROM posts WHERE id=?",item.id);
+        const previous=old && JSON.parse(old.body);
+        if (!safeTransition(item,previous,false)) return fail("protected",422);
+        sharing(item,previous,random);
         this.db.exec('INSERT OR REPLACE INTO posts VALUES(?,?)',item.id,JSON.stringify(item));
         this.db.exec('DELETE FROM drafts WHERE id=?',item.id);
       } else this.db.exec('INSERT OR REPLACE INTO drafts VALUES(?,?)',item.id,JSON.stringify(item));
@@ -450,7 +503,8 @@ export class JournalStore {
       this.db.exec('DELETE FROM posts WHERE id=?',id);
     } else return fail('invalid',400);
     this.db.exec('UPDATE meta SET revision=revision+1 WHERE id=1');
-    return json({revision:this.revision()});
+    const saved=op==="publish" && this.first("SELECT body FROM posts WHERE id=?",data.item.id);
+    return json({revision:this.revision(),...(saved?{item:JSON.parse(saved.body)}:{})});
   }
   async fetch(request) {
     const url = new URL(request.url);
@@ -459,11 +513,18 @@ export class JournalStore {
     const get = request.method==='GET';
     if (get && ["site","posts","snapshot"].includes(op)) {
       const {revision}=this.publication();
-      if (op==="posts") return publicResponse(json({posts:this.posts()}),revision);
-      if (op==="site") return publicResponse(json({sections:this.publishedSite()}),revision);
-      return publicResponse(json({revision,sections:this.publishedSite(),posts:this.posts()}),revision);
+      const {sections,posts}=this.publicationData();
+      if (op==="posts") return publicResponse(json({posts}),revision);
+      if (op==="site") return publicResponse(json({sections}),revision);
+      return publicResponse(json({revision,sections,posts}),revision);
     }
 
+    if (get && /^share\/[\w-]{43}$/.test(op)) {
+      const item=this.publicationData().links.get(op.slice(6));
+      if (!item) return fail("missing",404);
+      const photo=item.image && this.first("SELECT body FROM site_images WHERE id=?",item.image)?.body;
+      return linkPage(item,photo,security,random());
+    }
     if (get && op==='setup' && !this.client()) return startAuth(null);
     if (get && (op==='registered' || op==='callback')) return this.authorize(request,url,op);
     if (!get && (request.method!=='POST' || request.headers.get('Origin')!==ORIGIN ||
@@ -495,7 +556,10 @@ export class JournalStore {
       const key=url.searchParams.get("key");
       if (!sections.has(key)) return fail("invalid",400);
       const drafts=this.db.exec("SELECT name FROM site_sections WHERE draft IS NOT NULL").toArray().map(row=>row.name);
-      return json({...this.section(key),drafts,expires:auth.expires});
+      const publicData=this.publicationData();
+      const visible=Object.keys(publicData.sections);
+      const exposed=publicData.sections[key]?.entries?.map(row=>row.id)||[];
+      return json({...this.section(key),drafts,visible,exposed,expires:auth.expires});
     }
     if (get) return fail('missing',404);
     if (Number(request.headers.get('Content-Length'))>1500000) return fail('size',413);

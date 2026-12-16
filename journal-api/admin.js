@@ -45,14 +45,14 @@
   }
   function report(error) {
     if (locked) return;
-    const message=({409:"另一个窗口已更新这个分栏。请复制需保留的修改，然后刷新页面。",400:"请检查字段长度和图片格式。链接请填写完整的 HTTPS 地址。",413:"本次修改过大，请分次添加图片，每次先保存草稿。"})[error.status] || "连接中断，尚未确认保存结果。请检查网络再试。";
+    const message=({422:"已阻止意外公开。请重新打开分栏，手动解除双盲保护并确认。",409:"另一个窗口已更新这个分栏。请复制需保留的修改，然后刷新页面。",400:"请检查字段长度和图片格式。链接请填写完整的 HTTPS 地址。",413:"本次修改过大，请分次添加图片，每次先保存草稿。"})[error.status] || "连接中断，尚未确认保存结果。请检查网络再试。";
     note(message,true);
     if ($("feedback")) $("feedback").textContent=message;
   }
   function navigation() {
     nav.innerHTML=keys.map((id,i)=>`<a href="#${id}" ${key===id?'aria-current="page"':""}>
-      <img width="32" height="32" alt="" src="${website}art/world-${sections[id].planet}.webp">
-      <span>${sections[id].label}</span>${state.drafts.includes(id)?'<b title="有私密草稿">草稿</b>':`<small>0${i}</small>`}</a>`).join("");
+      <img width="32" height="32" alt="" src="${website}art/world-${sections[id].planet==="dunes"?"volcanic":sections[id].planet==="medal"?"aurora":sections[id].planet}.webp">
+      <span>${sections[id].label}</span>${state.drafts.includes(id)?'<b title="有私密草稿">草稿</b>':state.visible&&!state.visible.includes(id)?'<b>隐藏</b>':`<small>0${i}</small>`}</a>`).join("");
     const active=nav.querySelector("[aria-current]");
     if (active && nav.scrollWidth>nav.clientWidth) {
       nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;
@@ -62,7 +62,7 @@
   }
   function renderState() {
     if (!$("feedback")) return;
-    $("feedback").textContent=busy?"正在处理…":dirty?"有未保存的更改":state.draft?"已保存私密草稿":state.live?"当前为已发布版本":"当前为网站原始内容";
+    $("feedback").textContent=busy?"正在处理…":dirty?"有未保存的更改":state.draft?"已保存私密草稿":state.live?.visibility==="private"?"整个分栏已隐藏":state.live?"分栏已更新":"尚未发布";
   }
   function modified() {
     dirty=true;
@@ -83,6 +83,44 @@
   function links(item) {
     return group(field("url","外部链接",1500,item.url,0,"https://…"),field("linkText","链接文字",60,item.linkText,0,"例如  阅读论文、查看项目"));
   }
+  const visibilityNames={public:"公开",private:"私密",unlisted:"仅链接访问",draft:"草稿"};
+  const statusNames={unknown:"待确认",manuscript:"撰写中",submitted:"已投稿",review:"审稿中",rebuttal:"作者回复",accepted:"已录用",published:"已发表",preprint:"预印本",completed:"已完成"};
+  function select(name,label,choices,value,disabled=false) {
+    return `<label class="field">${label}<select data-field="${name}" ${disabled?"disabled":""}>${Object.entries(choices).map(([k,v])=>`<option value="${k}" ${value===k?"selected":""}>${v}</option>`).join("")}</select></label>`;
+  }
+  function sectionScope() {
+    return `<div class="panel privacy">${select("visibility","整个分栏",{public:"公开展示",private:"隐藏整个分栏"},doc.visibility||"public")}
+      <p>保存草稿只保存修改。点「应用并发布」才会改变访客看到的内容。隐藏时保留数据，并停用本栏分享链接。</p></div>`;
+  }
+  function access(row) {
+    const share=state.live?.entries?.find(e=>e.id===row.id)?.share;
+    return `<div class="scope-row">${select("visibility","此条目可见性",visibilityNames,row.blind?"private":row.visibility||"public",row.blind)}
+      ${key==="research-log"?`<label class="guard"><input type="checkbox" data-field="blind" ${row.blind?"checked":""}> 双盲保护</label>`:""}</div>
+      ${row.blind?`<p class="guard-note">保护期间仅站长可见。录用后请手动解除，再选择公开。请检查研究方向、项目、日志和外部资料中的关联描述。</p>
+        ${field("aliases","关联简称（选填，逗号分隔）",400,row.aliases,0,"同时过滤其他分栏中出现这些简称的条目")}`:""}
+      ${row.visibility==="unlisted"?`<p class="guard-note">知道链接的人均可访问，请勿用于双盲内容。${share?`<a href="${api}share/${esc(share)}" target="_blank" rel="noreferrer">打开已生效链接 ↗</a>`:"分栏公开且应用修改后生成链接。"}</p>`:""}`;
+  }
+  function metadata(row) {
+    if (key==="research-log") return group(select("category","成果类型",{publication:"论文",patent:"专利",thesis:"学位论文"},row.category||"publication"),
+      select("status","学术状态",statusNames,row.status||"unknown"))+
+      field("venue","期刊 / 会议 / 学校",180,row.venue)+group(field("authors","作者（按署名顺序）",2500,row.authors,2),field("highlight","突出显示的署名",140,row.highlight))+
+      group(field("paper","Paper · HTTPS",1500,row.paper),field("code","Code · HTTPS",1500,row.code))+field("bibtex","BibTeX · HTTPS",1500,row.bibtex);
+    if (key==="projects") return select("group","项目分组",{selected:"代表性项目",earlier:"早期项目"},row.group||"selected")+
+      group(field("contribution","个人贡献",5000,row.contribution,3),field("result","结果与影响",5000,row.result,3))+
+      group(field("demo","Demo · HTTPS",1500,row.demo),field("video","Video · HTTPS",1500,row.video))+field("code","Code · HTTPS",1500,row.code);
+    return "";
+  }
+  function english(row,mode) {
+    const list=mode==="section" ? [["label",80],["intro",1500,2]] : mode==="profile" ?
+      [["name",100],["brand",80],["label",80],["role",250],["location",160],["intro",1500,3],["bio",30000,7],["linkText",80]] :
+      [["title",400],["period",120],["summary",2600,3],["detail",60000,5],["linkText",80],
+       ...(key==="research-log"?[["venue",180],["authors",2500,2],["highlight",140]]:[]),
+       ...(key==="projects"?[["contribution",8000,3],["result",8000,3]]:[])];
+    return `<details class="english"><summary>英文版 · English</summary><p>可单独编辑。留空时沿用原文。</p>${list.map(([k,n,lines])=>field(k+"En",k[0].toUpperCase()+k.slice(1),n,row[k+"En"],lines)).join("")}</details>`;
+  }
+  function validUrls(row) {
+    return ["url","paper","code","bibtex","demo","video","github","scholar","orcid","cv"].every(key=>validLink(row[key]));
+  }
   function profile() {
     return `<div class="panel"><h2>首页与个人资料</h2>${photo(doc)}
       ${group(field("brand","网站名称",40,doc.brand),field("name","姓名 / 首页大标题",80,doc.name,0,"留空沿用星图封面标题"))}
@@ -90,29 +128,30 @@
       ${field("intro","首页简介",600,doc.intro,3)}
       ${field("bio","关于我的正文",20000,doc.bio,7)}
       ${group(field("email","公开邮箱",254,doc.email),field("label","分栏名称",20,doc.label))}
-      ${links(doc)}</div>`;
+      ${links(doc)}${group(field("github","GitHub",1500,doc.github),field("scholar","Google Scholar",1500,doc.scholar))}
+      ${group(field("orcid","ORCID",1500,doc.orcid),field("cv","CV / 简历链接",1500,doc.cv))}${english(doc,"profile")}</div>`;
   }
   function itemEditor(row) {
     if (!row) return '<p class="empty">还没有条目。点击「新增条目」开始编辑。</p>';
     const track=`<label class="field">关联研究方向<select data-field="track">${Object.entries(tracks).map(([id,t])=>`<option value="${id}" ${row.track===id?"selected":""}>${t}</option>`).join("")}</select></label>`;
     return `<div class="item-edit" data-row>
-      <div class="row-head"><h2>编辑条目</h2><div>${action("up","↑ 上移","quiet",!chosen)}${action("down","↓ 下移","quiet",chosen===doc.entries.length-1)}${action("remove","移除","quiet danger")}</div></div>
-      ${field("title","标题",180,row.title,0,key==="research-log"?"论文或成果名称":"输入条目标题")}
+      <div class="row-head"><h2>编辑条目</h2><div>${action("up","↑ 上移","quiet",!chosen)}${action("down","↓ 下移","quiet",chosen===doc.entries.length-1)}${action("remove","移除","quiet danger",row.blind)}</div></div>
+      ${access(row)}${field("title","标题",180,row.title,0,key==="research-log"?"论文或成果名称":"输入条目标题")}
       ${group(field("period","时间 / 时间段",90,row.period,0,"例如  2025.09 — 至今"),track)}
-      ${field("summary","列表摘要",1500,row.summary,3)}
-      ${field("detail","详情正文",60000,row.detail,8,"空行可分隔段落")}
-      ${photo(row)}${links(row)}
+      ${metadata(row)}${field("summary",key==="work"?"职位":key==="projects"?"项目背景":"列表摘要",1500,row.summary,3)}
+      ${field("detail",key==="research-log"?"摘要 / Abstract":key==="work"?"主要贡献":"详情正文",60000,row.detail,8,"空行可分隔段落")}
+      ${photo(row)}${links(row)}${english(row)}
     </div>`;
   }
   function entries() {
     return `<div class="panel list-panel">
       <div class="row-head"><h2>分栏条目 <small>${doc.entries.length}</small></h2>${action("add","＋ 新增条目","outline")}</div>
-      <div class="item-list">${doc.entries.map((row,i)=>`<button data-select="${i}" aria-pressed="${i===chosen}"><small>${String(i+1).padStart(2,"0")}</small><span>${esc(row.title||"未命名条目")}</span></button>`).join("")}</div>
+      <div class="item-list">${doc.entries.map((row,i)=>`<button data-select="${i}" aria-pressed="${i===chosen}"><small>${String(i+1).padStart(2,"0")}</small><span>${row.blind?"[双盲] ":row.visibility&&row.visibility!=="public"?"["+visibilityNames[row.visibility]+"] ":""}${esc(row.title||"未命名条目")}</span></button>`).join("")}</div>
       ${itemEditor(current())}</div>`;
   }
   function sectionFields() {
     return `<div class="panel">${field("label","分栏名称",20,doc.label)}${field("intro","分栏导语",600,doc.intro,3)}
-    ${key==="journal"?'<a class="back-link" href="#journal">← 返回日志写作台</a>':""}</div>${doc.entries?entries():""}`;
+    ${english(doc,"section")}${key==="journal"?'<a class="back-link" href="#journal">← 返回日志写作台</a>':""}</div>${doc.entries?entries():""}`;
   }
   function validLink(value) {
     if (!value) return true;
@@ -125,7 +164,7 @@
     const title=item.title||item.name||item.brand||"未命名条目";
     return `<article class="proof-card">${item.image?`<img alt="" src="${esc(imageSrc(item.image))}">`:""}
       <small>${[item.period,tracks[item.track]&&item.track?tracks[item.track]:"",item.role,item.location].filter(Boolean).map(esc).join(" · ")}</small>
-      <h2>${esc(title)}</h2><p>${esc(item.summary)}</p><p>${esc(item.detail||item.bio)}</p><p>${esc(item.email)}</p>
+      <h2>${esc(title)}</h2><small>${item.blind?"双盲保护":visibilityNames[item.visibility||"public"]}　${esc(item.venue)} ${esc(item.authors)}</small><p>${esc(item.summary)}</p><p>${esc(item.contribution)} ${esc(item.result)}</p><p>${esc(item.detail||item.bio)}</p><p>${esc(item.email)}</p>
       ${item.url && validLink(item.url)?`<a class="back-link" href="${esc(item.url)}" rel="noopener noreferrer" target="_blank">${esc(item.linkText||new URL(item.url).hostname)} ↗</a>`:""}</article>`;
   }
   function proof() {
@@ -135,9 +174,9 @@
   function paint() {
     view.innerHTML=`<div class="head-title"><div><p class="desk-code">0${keys.indexOf(key)}　/　${key.toUpperCase()}</p>
     <h1>${key==="journal"?"日志分栏设置":sections[key].label}</h1></div>${action("preview",preview?"返回编辑":"预览内容","outline")}</div>
-    <fieldset id="fields">${preview?proof():key==="profile"?profile():sectionFields()}</fieldset>
+    <fieldset id="fields">${preview?proof():sectionScope()+(key==="profile"?profile():sectionFields())}</fieldset>
     <div class="commit-bar"><div><output id="feedback"></output>${state.draft?action("discard","放弃草稿","quiet danger"):""}</div>
-    <div>${action("draft","保存草稿","outline")}${action("publish","发布此分栏","primary")}</div></div>`;
+    <div>${action("draft","保存草稿","outline")}${action("publish","应用并发布","primary")}</div></div>`;
     renderState();
   }
   function pending(value) {
@@ -151,10 +190,10 @@
     const publish=op==="publish", discard=op==="discard";
     if (!discard) {
       const rows=doc.entries || [doc];
-      const invalid=rows.findIndex(row=>!validLink(row.url) || (publish && doc.entries && !row.title?.trim()));
+      const invalid=rows.findIndex(row=>!validUrls(row) || (publish && doc.entries && !row.title?.trim()));
       if (invalid>=0) {
         chosen=invalid; preview=false; paint();
-        const name=!validLink(rows[invalid].url)?"url":"title";
+        const name=!validUrls(rows[invalid])?"url":"title";
         view.querySelector(`[data-field="${name}"]`)?.focus();
         note(name==="url"?"请填写有效的 HTTPS 链接，或留空。":"请填写条目标题。",true);
         return;
@@ -168,20 +207,25 @@
     if (discard && !confirm("放弃这个分栏的私密草稿和未保存更改？公开页面会保持原样。")) return;
     const before=state.live||seed[key];
     const removed=before.entries?.filter(a=>!doc.entries.some(b=>a.id===b.id)).length||0;
-    if (publish && !confirm(`确认发布「${doc.label}」的全部修改？${removed?"将从公开页面移除 "+removed+" 条内容。":""}其他分栏和日志文章不受影响。`)) return;
+    const unlock=(doc.entries||[]).filter(row=>!row.blind && state.live?.entries?.some(e=>e.id===row.id && e.blind)).map(e=>e.id);
+    if (publish && unlock.length && !confirm(`将解除 ${unlock.length} 项双盲保护。已核实匿名审稿要求和相关公开资料？`)) return;
+    const count=(doc.entries||[]).filter(row=>!row.blind && (row.visibility||"public")==="public").length;
+    const scope=doc.visibility==="private"?"隐藏整个分栏":doc.entries?`公开 ${count} 条，保留 ${doc.entries.length-count} 条非公开内容`:"公开本栏内容";
+    if (publish && !confirm(`确认更新「${doc.label}」？${scope}。${removed?"编辑稿中已移除 "+removed+" 条。":""}上一次部署与第三方缓存可能暂时保留旧版。`)) return;
     pending(true);
     try {
-      const value=await request("section-"+op,{key,revision:state.revision,doc:discard?undefined:doc});
+      const value=await request("section-"+op,{key,unlock,revision:state.revision,doc:discard?undefined:doc});
       if (locked) return;
       const drafts=state.drafts.filter(id=>id!==key);
       if (value.draft) drafts.push(key);
       state={...state,...value,drafts};
+      if (publish) state.visible=value.visible;
       doc=structuredClone(state.draft||state.live||seed[key]);
       dirty=false;
       if (discard) {chosen=0;preview=false;}
       navigation();
       paint();
-      note(publish?"已发布。可在「查看公开页面」核对。":discard?"已放弃草稿，公开内容未变。":"草稿已保存，只有你可见。");
+      note(publish?value.filtered?"已保存。含有双盲关联词的内容已自动隐藏，请核对相关分栏。":"设置已生效。静态网页正在重新生成。":discard?"已放弃草稿，公开内容未变。":"草稿已保存，只有你可见。");
     } catch(error) { report(error); }
     finally { pending(false); if (status.classList.contains("problem") && $("feedback")) $("feedback").textContent=status.textContent; }
   }
@@ -254,8 +298,12 @@
     const input=event.target, field=input.dataset.field;
     if (!field || !doc) return;
     const item=input.closest("[data-row]")?current():doc;
-    item[field]=input.value;
-    if (field==="title") view.querySelector('[data-select][aria-pressed="true"] span').textContent=input.value||"未命名条目";
+    if (field==="blind") {
+      item.blind=input.checked;
+      item.visibility="private";
+    } else item[field]=input.value;
+    if (field==="blind" || field==="visibility") {modified();paint();return;}
+    if (field==="title") view.querySelector('[data-select][aria-pressed="true"] span').textContent=(item.blind?"[双盲] ":"")+(input.value||"未命名条目");
     modified();
   });
   view.addEventListener("change",event=>{
@@ -278,9 +326,10 @@
     else {
       if (op==="add") {
         if (rows.length>=200) return alert("每个分栏最多保存 200 条内容。");
-        rows.unshift({id:"item-"+crypto.randomUUID(),kind:sections[key].kind,title:"",track:"",summary:"",detail:"",period:""});
+        rows.unshift({id:"item-"+crypto.randomUUID(),kind:sections[key].kind,visibility:key==="research-log"?"private":"public",...(key==="research-log"?{category:"publication",status:"unknown"}:{}),title:"",track:"",summary:"",detail:"",period:""});
         chosen=0;
       } else if (op==="remove") {
+        if (current().blind) return;
         if (!confirm("从编辑稿中移除这条内容？发布分栏后公开页面才会更新。")) return;
         rows.splice(chosen,1);
         chosen=Math.max(0,Math.min(chosen,rows.length-1));

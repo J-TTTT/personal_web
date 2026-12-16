@@ -11,8 +11,8 @@
     for (const [key,value] of Object.entries(record)) {
       check(extra.includes(key) || (keys.includes(key) && typeof value==="string"));
     }
-    if (record.url) {
-      const url = new URL(record.url);
+    for (const field of ["url","paper","code","demo","video","bibtex","scholar","github","orcid","cv"]) if (record[field]) {
+      const url = new URL(record[field]);
       check(url.protocol==="https:" && !url.username && !url.password);
     }
     if (record.image) check(photoID.test(record.image));
@@ -23,14 +23,17 @@
       check(Object.hasOwn(types,key));
       const {kind}=types[key];
       if (key==="profile") {
-        fields(doc,["label","intro","brand","name","role","location","bio","email","url","linkText","image"]);
+        fields(doc,["label","intro","brand","name","role","location","bio","email","url","linkText","image","labelEn","introEn","nameEn","roleEn","bioEn","locationEn","brandEn","linkTextEn","scholar","github","orcid","cv"]);
         check(doc.brand?.trim());
       } else {
-        fields(doc,["label","intro"],kind?["entries"]:[]);
+        fields(doc,["label","intro","labelEn","introEn"],kind?["entries"]:[]);
         if (kind) {
           check(Array.isArray(doc.entries));
           for (const entry of doc.entries) {
-            fields(entry,["id","kind","title","period","summary","detail","track","image","url","linkText"]);
+            fields(entry,["id","kind","title","period","summary","detail","track","image","url","linkText",
+              "titleEn","periodEn","summaryEn","detailEn","linkTextEn",
+              ...(kind==="study"?["category","status","venue","venueEn","authors","authorsEn","highlight","highlightEn","paper","code","bibtex"]:[]),
+              ...(kind==="project"?["group","contribution","contributionEn","result","resultEn","code","demo","video"]:[])]);
             check(entry.kind===kind && entry.id && entry.title?.trim() && typeof entry.detail==="string");
           }
         }
@@ -42,7 +45,7 @@
   function posts(data) {
     check(object(data) && Object.keys(data).length===1 && Array.isArray(data.posts));
     for (const post of data.posts) {
-      fields(post,["id","title","tag","period","detail"]);
+      fields(post,["id","title","tag","period","detail","tagEn","titleEn","detailEn"]);
       check(post.id && post.title?.trim() && post.period && post.detail?.trim());
     }
     return data.posts;
@@ -71,11 +74,15 @@
   try {
     const json=document.getElementById("published-snapshot")?.textContent;
     if (json) bundled=snapshot(JSON.parse(json),AtlasContent.sections);
+    document.getElementById("published-snapshot")?.remove?.();
   } catch {} // A missing or damaged build must not block the API/cache.
   const bundledPhotos=photos(bundled?.sections || {});
 
   const api = "https://tangjh-field-journal.561809993.workers.dev/api/journal/";
-  const storage = Promise.resolve().then(()=>caches.open("atlas-published-v1")).catch(()=>null);
+  const storage = Promise.resolve().then(async()=>{
+    try {await caches.delete("atlas-published-v1");} catch {}
+    return caches.open("atlas-published-v2");
+  }).catch(()=>null);
 
   // A broken cache or a storage quota must never block a successful request.
   async function read(path,decode) {
@@ -225,6 +232,7 @@
   }
 
   const site=feed("site",sections,bundled?.sections), journal=feed("posts",posts,bundled?.posts);
+  if (bundled) pruneImages(bundled.sections);
   function refresh() {
     if (document.hidden) return;
     site.refresh();
