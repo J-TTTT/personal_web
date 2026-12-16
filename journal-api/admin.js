@@ -62,6 +62,10 @@
   }
   function renderState() {
     if (!$("feedback")) return;
+    if (state.draft && !dirty && !busy && (doc.entries || [doc]).some(row=>linkFields.some(name=>linkIssue(row[name])))) {
+      $("feedback").textContent="已保存私密草稿，发布前请补全链接。";
+      return;
+    }
     $("feedback").textContent=busy?"正在处理…":dirty?"有未保存的更改":state.draft?"已保存私密草稿":state.live?.visibility==="private"?"整个分栏已隐藏":state.live?"分栏已更新":"尚未发布";
   }
   function modified() {
@@ -81,7 +85,7 @@
       ${item.image?action("remove-photo","移除","quiet"):""}<small>JPG / PNG / WebP，将自动压缩</small></div></div>`;
   }
   function links(item) {
-    return group(field("url","外部链接",1500,item.url,0,"https://…"),field("linkText","链接文字",60,item.linkText,0,"例如  阅读论文、查看项目"));
+    return group(field("url","外部链接（选填）",1500,item.url,0,"https://…"),field("linkText","链接文字",60,item.linkText,0,"例如  阅读论文、查看项目"));
   }
   const visibilityNames={public:"公开",private:"私密",unlisted:"仅链接访问",draft:"草稿"};
   const statusNames={unknown:"待确认",manuscript:"撰写中",submitted:"已投稿",review:"审稿中",rebuttal:"作者回复",accepted:"已录用",published:"已发表",preprint:"预印本",completed:"已完成"};
@@ -118,8 +122,58 @@
        ...(key==="projects"?[["contribution",8000,3],["result",8000,3]]:[])];
     return `<details class="english"><summary>英文版 · English</summary><p>可单独编辑。留空时沿用原文。</p>${list.map(([k,n,lines])=>field(k+"En",k[0].toUpperCase()+k.slice(1),n,row[k+"En"],lines)).join("")}</details>`;
   }
-  function validUrls(row) {
-    return ["url","paper","code","bibtex","demo","video","github","scholar","orcid","cv"].every(key=>validLink(row[key]));
+  const linkNames={
+    url:"外部链接",github:"GitHub",scholar:"Google Scholar",orcid:"ORCID",cv:"CV / 简历链接",
+    paper:"Paper",code:"Code",bibtex:"BibTeX",demo:"Demo",video:"Video"
+  };
+  const linkFields=Object.keys(linkNames);
+  function linkHint(name,reason) {
+    if (reason==="credentials") return "请移除网址中的用户名和密码。";
+    if (reason==="scheme") return "请填写 HTTPS 网页链接，或留空。";
+    if (name==="orcid") return "请粘贴完整的 ORCID 主页链接，需包含 https://orcid.org/，或留空。";
+    return "发布前请填写以 https:// 开头的完整网址，或留空。";
+  }
+  function markField(input,message) {
+    const id="error-"+input.dataset.field;
+    let hint=$(id);
+    if (!message) {
+      hint?.remove();
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+      return;
+    }
+    if (!hint) {
+      hint=document.createElement("small");
+      hint.id=id;
+      hint.className="field-error";
+      input.after(hint);
+    }
+    hint.textContent=message;
+    input.setAttribute("aria-invalid","true");
+    input.setAttribute("aria-describedby",id);
+  }
+  function showLinkHints() {
+    for (const name of linkFields) {
+      const input=view.querySelector(`[data-field="${name}"]`);
+      if (!input) continue;
+      const issue=linkIssue(input.value);
+      markField(input,issue ? linkHint(name,issue) : "");
+    }
+  }
+  function focusProblem(name,label,message,index=chosen) {
+    if (preview || index!==chosen) {
+      chosen=index;
+      preview=false;
+      paint();
+    }
+    const input=view.querySelector(`[data-field="${name}"]`);
+    note("请检查「"+label+"」。"+message,true);
+    $("feedback").textContent="请检查「"+label+"」";
+    if (!input) return;
+    showLinkHints();
+    markField(input,message);
+    input.focus({preventScroll:true});
+    input.closest("label").scrollIntoView({block:"center"});
   }
   function profile() {
     return `<div class="panel"><h2>首页与个人资料</h2>${photo(doc)}
@@ -128,8 +182,8 @@
       ${field("intro","首页简介",600,doc.intro,3)}
       ${field("bio","关于我的正文",20000,doc.bio,7)}
       ${group(field("email","公开邮箱",254,doc.email),field("label","分栏名称",20,doc.label))}
-      ${links(doc)}${group(field("github","GitHub",1500,doc.github),field("scholar","Google Scholar",1500,doc.scholar))}
-      ${group(field("orcid","ORCID",1500,doc.orcid),field("cv","CV / 简历链接",1500,doc.cv))}${english(doc,"profile")}</div>`;
+      ${links(doc)}${group(field("github","GitHub",1500,doc.github,0,"https://github.com/用户名"),field("scholar","Google Scholar",1500,doc.scholar,0,"https://scholar.google.com/…"))}
+      ${group(field("orcid","ORCID",1500,doc.orcid,0,"https://orcid.org/…"),field("cv","CV / 简历链接",1500,doc.cv,0,"https://…"))}${english(doc,"profile")}</div>`;
   }
   function schoolField(row) {
     const schools=state.schools||[];
@@ -163,19 +217,12 @@
     return `<div class="panel">${field("label","分栏名称",20,doc.label)}${field("intro","分栏导语",600,doc.intro,3)}
     ${english(doc,"section")}${key==="journal"?'<a class="back-link" href="#journal">← 返回日志写作台</a>':""}</div>${doc.entries?entries():""}`;
   }
-  function validLink(value) {
-    if (!value) return true;
-    try {
-      const url=new URL(value);
-      return /^https:\/\//i.test(value) && url.protocol==="https:" && !url.username && !url.password;
-    } catch {return false;}
-  }
   function previewCard(item) {
     const title=item.title||item.name||item.brand||"未命名条目";
     return `<article class="proof-card">${item.image?`<img alt="" src="${esc(imageSrc(item.image))}">`:""}
       <small>${[item.period,tracks[item.track]&&item.track?tracks[item.track]:"",item.role,item.location].filter(Boolean).map(esc).join(" · ")}</small>
       <h2>${esc(title)}</h2><small>${item.blind?"双盲保护":visibilityNames[item.visibility||"public"]}　${esc(item.venue)} ${esc(item.authors)}</small><p>${esc(item.summary)}</p><p>${esc(item.contribution)} ${esc(item.result)}</p><p>${esc(item.detail||item.bio)}</p><p>${esc(item.email)}</p>
-      ${item.url && validLink(item.url)?`<a class="back-link" href="${esc(item.url)}" rel="noopener noreferrer" target="_blank">${esc(item.linkText||new URL(item.url).hostname)} ↗</a>`:""}</article>`;
+      ${item.url?.trim() && !linkIssue(item.url)?`<a class="back-link" href="${esc(item.url)}" rel="noopener noreferrer" target="_blank">${esc(item.linkText||new URL(item.url).hostname)} ↗</a>`:""}</article>`;
   }
   function proof() {
     return `<div class="panel proof"><small>内容预览　/　仅你可见</small><h2>${esc(doc.label)}</h2><p>${esc(doc.intro)}</p>
@@ -187,6 +234,7 @@
     <fieldset id="fields">${preview?proof():sectionScope()+(key==="profile"?profile():sectionFields())}</fieldset>
     <div class="commit-bar"><div><output id="feedback"></output>${state.draft?action("discard","放弃草稿","quiet danger"):""}</div>
     <div>${action("draft","保存草稿","outline")}${action("publish","应用并发布","primary")}</div></div>`;
+    if (!preview) showLinkHints();
     renderState();
   }
   function pending(value) {
@@ -200,18 +248,19 @@
     const publish=op==="publish", discard=op==="discard";
     if (!discard) {
       const rows=doc.entries || [doc];
-      const invalid=rows.findIndex(row=>!validUrls(row) || (publish && doc.entries && !row.title?.trim()));
-      if (invalid>=0) {
-        chosen=invalid; preview=false; paint();
-        const name=!validUrls(rows[invalid])?"url":"title";
-        view.querySelector(`[data-field="${name}"]`)?.focus();
-        note(name==="url"?"请填写有效的 HTTPS 链接，或留空。":"请填写条目标题。",true);
-        return;
+      for (const [index,row] of rows.entries()) {
+        for (const name of linkFields) {
+          const reason=linkIssue(row[name],publish);
+          if (reason) return focusProblem(name,linkNames[name],linkHint(name,reason),index);
+        }
+        if (publish && doc.entries && !row.title?.trim()) return focusProblem("title","标题","请填写条目标题。",index);
       }
-      if (publish && (!doc.label.trim() || (key==="profile" && (!doc.brand.trim() || (doc.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.email)))))) {
-        note("请检查分栏名称、网站名称或公开邮箱。",true);
-        window.scrollTo(0,0);
-        return;
+      if (publish && !doc.label.trim()) return focusProblem("label","分栏名称","请填写分栏名称。");
+      if (publish && key==="profile") {
+        if (!doc.brand.trim()) return focusProblem("brand","网站名称","请填写网站名称。");
+        if (doc.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.email)) {
+          return focusProblem("email","公开邮箱","请填写有效的邮箱地址，或留空。");
+        }
       }
     }
     if (discard && !confirm("放弃这个分栏的私密草稿和未保存更改？公开页面会保持原样。")) return;
@@ -312,6 +361,10 @@
       item.blind=input.checked;
       item.visibility="private";
     } else item[field]=input.value;
+    if (input.hasAttribute("aria-invalid")) {
+      const reason=linkFields.includes(field) ? linkIssue(input.value) : "";
+      markField(input,reason ? linkHint(field,reason) : "");
+    }
     if (field==="blind" || field==="visibility") {modified();paint();return;}
     if (field==="title") view.querySelector('[data-select][aria-pressed="true"] span').textContent=(item.blind?"[双盲] ":"")+(input.value||"未命名条目");
     modified();

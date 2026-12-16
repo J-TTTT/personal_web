@@ -294,3 +294,29 @@ test("Honors keep school choices private until published and follow school visib
   assert.equal((await save("education",{...education,visibility:"public",entries:[{...campus,visibility:"public"}]})).status,200);
   assert.equal((await snap()).sections.honors.entries[0].id,"a");
 });
+
+test("Profile links can be unfinished in drafts but only HTTPS links go live",async t=>{
+  const {db,send,instance}=fixture();
+  t.after(()=>db.close());
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("base64url");
+  db.prepare("INSERT INTO sessions VALUES (?,?)").run(hash,Math.floor(Date.now()/1000)+600);
+  const save=(op,doc)=>send("section-"+op,"__Host-journal=test",{key:"profile",revision:instance.section("profile").revision,doc});
+  const profile={label:"About",brand:"Demo",url:"   ",bio:"Published"};
+  assert.equal((await save("publish",profile)).status,200);
+  assert.equal(instance.publicationData().sections.profile.url,"");
+  for (const [field,value] of Object.entries({url:"https://",github:"username",scholar:"http://example.org",orcid:"0000",cv:"example.org/cv"})) {
+    const edit={...profile,[field]:value,bio:"Draft"};
+    assert.equal((await save("draft",edit)).status,200);
+    assert.equal(instance.section("profile").draft[field],value);
+    assert.equal((await save("publish",edit)).status,400);
+    assert.equal(instance.publicationData().sections.profile.bio,"Published");
+    assert.equal(instance.section("profile").draft.bio,"Draft");
+  }
+  for (const url of ["javascript:alert(1)","https://user:pass@example.org"]) {
+    for (const op of ["publish","draft"]) assert.equal((await save(op,{...profile,url})).status,400);
+  }
+  const updated={...profile,cv:" https://example.org/cv ",bio:"Updated"};
+  assert.equal((await save("publish",updated)).status,200);
+  assert.equal(instance.publicationData().sections.profile.cv,"https://example.org/cv");
+  assert.equal(instance.section("profile").draft,null);
+});

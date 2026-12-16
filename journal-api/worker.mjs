@@ -1,5 +1,6 @@
 import {project,visibleDoc,preferences,safeTransition,sharing,linkPage} from "./visibility.mjs";
 import { pagesClient } from "./pages.mjs";
+import { linkIssue } from "./links.mjs";
 // The public site stays on Pages. Only /api/journal/* runs here.
 const ORIGIN = 'https://tangjh-field-journal.561809993.workers.dev';
 const WEBSITE = 'https://tangjh-jt.cv';
@@ -174,17 +175,18 @@ const sections = new Map(Object.entries({
   projects:"project", social:"social", hobbies:"interest", journal:""
 }));
 const photoKey = id => typeof id==="string" && /^img-[\w-]{43}$/.test(id);
-const linked = value => {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password && /^https:\/\//i.test(value);
-  } catch { return false; }
-};
 function normalizeSection(key,raw,publishing,existing) {
   if (!raw || typeof raw!=="object") return null;
   let valid = true;
   const images = new Map();
+  function checkLinks(record,keys) {
+    for (const key of keys) {
+      if (!record[key]) continue;
+      record[key]=record[key].trim();
+      if (linkIssue(record[key],publishing)) return false;
+    }
+    return true;
+  }
   function fields(source,limits) {
     const result={};
     for (const [name,max] of Object.entries(limits)) {
@@ -225,10 +227,9 @@ function normalizeSection(key,raw,publishing,existing) {
     Object.assign(doc,fields(raw,{brand:40,name:80,role:160,location:100,bio:20000,email:254,url:1500,linkText:60}));
     optional(doc,raw,{nameEn:100,roleEn:250,locationEn:160,bioEn:30000,brandEn:80,linkTextEn:80,
       scholar:1500,github:1500,orcid:1500,cv:1500});
-    if (![doc.scholar,doc.github,doc.orcid,doc.cv].every(linked)) return null;
+    if (!checkLinks(doc,["url","scholar","github","orcid","cv"])) return null;
     doc.image=photo(raw.image);
     if (publishing && (!doc.brand?.trim() || (doc.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.email)))) return null;
-    if (!linked(doc.url)) return null;
   } else if (sections.get(key)) {
     if (!Array.isArray(raw.entries) || raw.entries.length>200) return null;
     doc.entries=[];
@@ -252,10 +253,10 @@ function normalizeSection(key,raw,publishing,existing) {
         optional(item,row,{group:12,contribution:5000,contributionEn:8000,result:5000,resultEn:8000,demo:1500,code:1500,video:1500});
         if (!["","selected","earlier"].includes(item.group||"")) return null;
       }
-      if (![item.paper,item.code,item.bibtex,item.video,item.demo].every(linked)) return null;
+      if (!checkLinks(item,["url","paper","code","bibtex","video","demo"])) return null;
       if (!valid || !/^[a-z0-9][a-z0-9_-]*$/i.test(item.id) || ids.has(item.id) ||
           !["","ai","vision","embodied","neuro"].includes(item.track) ||
-          !linked(item.url) || (publishing && !item.title.trim())) return null;
+          (publishing && !item.title.trim())) return null;
       ids.add(item.id);
       item.kind=sections.get(key);
       item.image=photo(row.image);

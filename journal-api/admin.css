@@ -39,7 +39,10 @@ aside .desk-code,.owner-id {padding:8px 14px}
 .panel .field-pair .field {margin-top:0}
 .panel :is(input:not([type=file]),select,textarea) {font:1rem/1.6 var(--sans);padding:10px 12px;width:100%;border:1px solid #96bdea44;color:var(--text);background:#030f22;border-radius:7px;resize:vertical;outline:0}
 .panel :is(input,select,textarea):focus,.upload:focus-within {border-color:var(--accent);box-shadow:0 0 0 2px #87e7ff22}
-.panel ::placeholder {color:#7088a4}
+.panel ::placeholder {color:#8096b2}
+.panel .field [aria-invalid="true"] {border-color:#ffac94;box-shadow:0 0 0 2px #ff8e6a24}
+.panel .field .field-error {font-size:.84rem;line-height:1.55;color:#ffbda8}
+#scope:has([aria-invalid="true"]) #feedback {color:#ffcfad}
 .outline,.primary,.upload,.quiet {font-size:.9rem;line-height:1.6;padding:9px 15px;border:1px solid #85e0ff70;border-radius:7px;color:#baf3ff;background:#103047;white-space:nowrap}
 .primary {background:#93ebfa;color:#071825;font-weight:650}
 .quiet {padding:7px 9px;color:#a9d3e9;border-color:transparent;background:transparent}
