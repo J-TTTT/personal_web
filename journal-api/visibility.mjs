@@ -61,6 +61,12 @@ export function project(records,posts) {
     if (doc.entries) out.entries=doc.entries.filter(include).map(strip);
     sections[name]=out;
   }
+  // A public honor must never name or reveal the ID of a withheld school.
+  if (!sections.education) delete sections.honors;
+  else if (sections.honors?.entries) {
+    const schools=new Set(sections.education.entries?.map(entry=>entry.id));
+    sections.honors.entries=sections.honors.entries.filter(entry=>!entry.educationId || schools.has(entry.educationId));
+  }
   return {sections,posts:(!records.journal || sections.journal) ? posts.filter(include).map(strip) : [],links};
 }
 

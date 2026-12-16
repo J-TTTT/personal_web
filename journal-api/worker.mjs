@@ -237,6 +237,10 @@ function normalizeSection(key,raw,publishing,existing) {
       const item=fields(row,{id:100,title:180,summary:1500,detail:60000,period:90,track:20,url:1500,linkText:60});
       optional(item,row,{titleEn:400,periodEn:120,summaryEn:2600,detailEn:60000,linkTextEn:80});
       if (!preferences(item,row,key==="research-log")) return null;
+      if (key==="honors" && row.educationId) {
+        if (typeof row.educationId!=="string" || !/^[a-z0-9][a-z0-9_-]{0,99}$/i.test(row.educationId)) return null;
+        item.educationId=row.educationId;
+      }
       if (key==="research-log") {
         optional(item,row,{status:30,category:16,venue:180,venueEn:180,authors:2500,authorsEn:2500,
           highlight:140,highlightEn:140,paper:1500,code:1500,bibtex:1500,aliases:400});
@@ -559,7 +563,8 @@ export class JournalStore {
       const publicData=this.publicationData();
       const visible=Object.keys(publicData.sections);
       const exposed=publicData.sections[key]?.entries?.map(row=>row.id)||[];
-      return json({...this.section(key),drafts,visible,exposed,expires:auth.expires});
+      const schools=key==="honors" ? (publicData.sections.education?.entries||[]).map(({id,title,period})=>({id,title,period})) : undefined;
+      return json({...this.section(key),drafts,visible,exposed,schools,expires:auth.expires});
     }
     if (get) return fail('missing',404);
     if (Number(request.headers.get('Content-Length'))>1500000) return fail('size',413);

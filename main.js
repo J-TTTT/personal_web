@@ -16,7 +16,6 @@
   const trackLooks = {ai:"ringed", vision:"earth", embodied:"mars", neuro:"binary"};
   const types = {
     education:{kind:"education",key:"education",art:"deep-field",layout:"timeline",color:"#ffce94"},
-    honors:{kind:"honor",key:"honors",art:"community-cluster",layout:"timeline",color:"#ffda85"},
     journal: { kind:"post", key:"journalTitle", art:"sky", layout:"journal", color:"#7aeaff" },
     "research-log": { kind:"study", key:"study", art:"research-veil", object:"veilName", layout:"studies", color:"#72daff" },
     research: { kind:"topic", key:"topic", art:"research-veil", object:"veilName", layout:"cards", color:"#c4a3ff" },
@@ -28,9 +27,9 @@
   const names={profile:"About Me",education:"Education",research:"Research Interests","research-log":"Publications & Patents",
     work:"Experience",projects:"Selected Projects",honors:"Honors & Awards",social:"Leadership & Service",hobbies:"Beyond Research",journal:"Journal"};
   const origin={id:"profile",key:"about",en:names.profile,art:"deep-field",color:"#abc4ef",type:"binary"};
-  const order=[origin,...Object.keys(AtlasContent.sections).filter(id=>id!=="profile").map(id=>({
+  const order=[origin,...Object.keys(AtlasContent.sections).filter(id=>id!=="profile" && id!=="honors").map(id=>({
     id,size:50,type:AtlasContent.sections[id].planet,...demo.sectors.find(s=>s.id===id),...types[id],en:names[id]}))];
-  const browsePortal={id:"browse",key:"overview",size:48,color:"#e5cc98"};
+  const browsePortal={id:"browse",key:"overview",size:48,color:"#ffabe7"};
   let sectors=[],allSectors=[],homePortals=[],sectorById=new Map();
   function syncSectors(){
     allSectors=order.filter(s=>!live || published[s.id] || (s.id==="journal" && feeds?.journal.value?.length));
@@ -40,7 +39,7 @@
   }
   syncSectors();
   const clouds = {
-    education:{object:"LYRA"},honors:{object:"CORONA"},
+    education:{object:"LYRA"},
     journal: {object:"AURORA"},
     profile: {image:"heic0515a", object:"M1", credit:"NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)"},
     "research-log": {image:"heic1520a", object:"NGC 6960", credit:"NASA, ESA, Hubble Heritage Team"},
@@ -55,9 +54,9 @@
   // the original photographs in the overview, not the fictional worlds.
   const sceneFor = s => clouds[s.id].image ? "./art/nebula-" + clouds[s.id].image + ".webp" : "./art/sky.webp";
   const sprites = {
-    education:"0 100%",honors:"50% 50%",journal:"100% 100%",
+    education:"0 100%",journal:"100% 100%",
     "research-log":"0 0", research:"50% 0", projects:"100% 0",
-    work:"0 50%", social:"50% 50%", hobbies:"100% 50%", browse:"50% 100%"
+    work:"0 50%", social:"50% 50%", hobbies:"100% 50%", browse:"50% 50%"
   };
   for (const [id, sprite] of Object.entries(sprites)) clouds[id].sprite = sprite;
   const sectorCode = sector => String(order.indexOf(sector)).padStart(2,"0");
@@ -117,7 +116,9 @@
   function translateCatalog(){
     const source=live ? AtlasContent.catalog(published) : window.FIELDNOTES_FILE||NotebookSample.content;
     profile=localize(source.profile);
-    catalog={profile,entries:source.entries.map(localize)};
+    const {entries,unplaced}=AtlasContent.groupEducation(source.entries);
+    catalog={profile,unplaced:unplaced.map(localize),entries:entries.map(e=>e.honors
+      ? {...localize(e),honors:e.honors.map(localize)} : localize(e))};
   }
   translateCatalog();
   function sectionName(id) {
@@ -236,7 +237,7 @@
     $("skip").textContent = t("skip");
     $("skip").onclick = ev => { ev.preventDefault(); $("page").focus(); };
     $("dock").setAttribute("aria-label",t("mapLabel"));
-    const codes = {education:"EDUCATION",research:"FIELDS","research-log":"RESULTS",work:"CAREER",projects:"PROJECTS",honors:"AWARDS",social:"SERVICE",hobbies:"BEYOND",journal:"JOURNAL"};
+    const codes = {education:"EDUCATION",research:"FIELDS","research-log":"RESULTS",work:"CAREER",projects:"PROJECTS",social:"SERVICE",hobbies:"BEYOND",journal:"JOURNAL"};
     const zh=lang.startsWith("zh");
     $("galaxy-label").textContent=zh?(lang==="zh-Hant"?"星圖":"星图"):"Galaxy";
     $("academic-label").textContent=zh?(lang==="zh-Hant"?"學術":"学术"):"Academic";
@@ -246,13 +247,11 @@
     $("explore").href=sectorById.has("research")?"#research":sectors.length?link(sectors[0]):"#academic";
     $("browse-link").href=sectorById.has("profile")?"#browse/profile":"#browse";
     $("browse-link").hidden=!allSectors.length;
-    const sectorCard = (s, icon) => `<a href="${link(s)}" style="--c:${s.color}">${icon}
-      <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[s.id]}</small><strong>${esc(sectionName(s.id))}</strong></span></a>`;
-    $("dock").innerHTML = sectors.map(s => sectorCard(s,
-      `<span aria-hidden="true" class="nav-world planet t-${s.type}"></span>`)).join("");
+    const navigation = sectors.map(s => `<a href="${link(s)}" style="--c:${s.color}">
+      <span aria-hidden="true" class="nav-cloud" style="--sprite:${clouds[s.id].sprite}"><span class="nebula-image"></span></span>
+      <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[s.id]}</small><strong>${esc(sectionName(s.id))}</strong></span></a>`).join("");
     $("sector-nav").setAttribute("aria-label", t("overview"));
-    $("sector-nav").innerHTML = sectors.map(s => sectorCard(s,
-      `<span aria-hidden="true" class="nav-cloud" style="--sprite:${clouds[s.id].sprite}"><span class="nebula-image"></span></span>`)).join("");
+    $("dock").innerHTML = $("sector-nav").innerHTML = navigation;
     homeOverview();
     universe.labels(sectionName,homePortals,sectorById.has("profile"));
     $("sun").title = sectorById.has("profile")?sectionName("profile"):"";
@@ -261,6 +260,12 @@
   function parse() {
     const [path, filter=""] = location.hash.slice(1).split("?");
     let [id, item] = path.split("/");
+    if ((id==="academic" || id==="browse") && item==="honors") item="education";
+    if (id==="honors" && sectorById.has("education")) {
+      let awardId="";
+      try { awardId=decodeURIComponent(item || ""); } catch {}
+      return {id:"education",sector:sectorById.get("education"),awardId};
+    }
     if (id==="academic") return {id,anchor:sectorById.has(item)?item:""};
     if (id === "browse") return {id:"home", browse:sectorById.has(item) ? item : "overview"};
     id = ({life:"hobbies",experience:"work"})[id] || id;
@@ -302,12 +307,13 @@
       const entries = sectionEntries(s);
       const rows = (s.id === "journal" ? entries.slice(0,3) : entries).map((entry,i) => `<li><a href="${esc(link(s,entry))}">
         <span class="overview-row-title">${esc(tr(entry.title))}</span>${entry.period ? `<small>${esc(tr(entry.period))}</small>` : ""}
-        ${i === 0 && entry.summary ? `<span class="overview-excerpt">${esc(tr(entry.summary))}</span>` : ""}</a></li>`).join("");
+        ${i === 0 && entry.summary ? `<span class="overview-excerpt">${esc(tr(entry.summary))}</span>` : ""}</a>${reader.honors(entry.honors,true)}</li>`).join("");
       return `<section class="chapter" id="chapter-${s.id}" style="--accent:${s.color}">
         <div class="chapter-panel"><a class="chapter-cover" href="${link(s)}" style="--scene-image:url('${sceneFor(s)}')">
           <span class="eyebrow" dir="ltr">${sectorCode(s)} &nbsp; / &nbsp; ${clouds[s.id].object}</span><h3>${esc(sectionName(s.id))}</h3></a>
         <div class="chapter-copy"><p>${esc(introduction(s.id))}</p>
         ${rows ? `<ul class="overview-entries">${rows}</ul>` : `<p>${esc(emptyLabel(s.id))}</p>`}
+        ${s.id==="education"?reader.honors(catalog.unplaced,true):""}
         <a class="chapter-go" href="${link(s)}">${esc(t("openSurface"))} →</a></div></div></section>`;
     }).join("");
     const credits = [...allSectors,browsePortal].filter(s => clouds[s.id].image).map(s => {
@@ -408,6 +414,9 @@
     const items = sectionEntries(s);
     if (items.length && s.id==="research-log") return reader.publications(items,e=>link(s,e));
     if (items.length && s.id==="projects") return reader.projects(items,e=>reader.row(e,link(s,e)));
+    if (s.id==="education" && (items.length || catalog.unplaced.length)) {
+      return items.map(e=>reader.row(e,link(s,e))).join("")+reader.honors(catalog.unplaced);
+    }
     if (items.length && s.layout==="timeline") return items.map(e=>reader.row(e,link(s,e))).join("");
     const visible = s.id === "research" && track ? items.filter(e => e.track === track) : items;
     return visible.length ? `<div class="${s.layout}">${visible.map(e => tile(s,e,items.indexOf(e)+1)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
@@ -606,7 +615,7 @@
         $("home-about").replaceChildren();
         $("destination").replaceChildren();
         if (previous?.id!=="academic" || options.language) {
-          reader.mount($("academic"),{sectors:allSectors,name:sectionName,code:sectorCode,profile,entries:sectionEntries,intro:introduction});
+          reader.mount($("academic"),{sectors:allSectors,name:sectionName,code:sectorCode,profile,entries:sectionEntries,intro:introduction,unplaced:catalog.unplaced});
         }
         document.title=[profile.name||profile.brand,$("academic-label").textContent].filter(Boolean).join(" · ");
         if (!options.language) {
@@ -636,6 +645,11 @@
         if (saved) {
           window.scrollTo(0,saved.y);
           restoreFocus(saved.focus);
+        } else if (route.awardId!==undefined) {
+          const awards=$("destination").querySelectorAll("[data-honor-id]");
+          const target=[...awards].find(el=>el.dataset.honorId===route.awardId) || $("entries");
+          target.focus({preventScroll:true});
+          target.scrollIntoView({block:"center"});
         } else if (home && route.browse) {
           browseTo(route.browse,previous?.id === "home" && moves());
         } else {

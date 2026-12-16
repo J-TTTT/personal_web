@@ -263,3 +263,34 @@ test("Section visibility, blind references and link capabilities are enforced be
   await publish("journal",{label:"Logs",visibility:"public"});
   assert.deepEqual((await snap()).posts,[note]);
 });
+
+test("Honors keep school choices private until published and follow school visibility",async t=>{
+  const {db,send}=fixture();
+  t.after(()=>db.close());
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("base64url");
+  db.prepare("INSERT INTO sessions VALUES (?,?)").run(hash,Math.floor(Date.now()/1000)+600);
+  const owner="__Host-journal=test";
+  const read=async key=>(await send("manage?key="+key,owner)).json();
+  const save=async(key,doc,op="section-publish")=>send(op,owner,{key,doc,revision:(await read(key)).revision});
+  const snap=async()=> (await send("snapshot")).json();
+  const campus={id:"school",title:"Campus",period:"2001.09 — 2005.06"};
+  const education={label:"Education",entries:[campus,{id:"excluded",title:"Hidden",visibility:"private"}]};
+  const honor={id:"a",educationId:"school",title:"Scholarship",period:"2001.07"};
+  const honors={label:"Awards",entries:[honor,{id:"b",title:"Other",visibility:"private"}]};
+  assert.equal((await save("education",education)).status,200);
+  assert.deepEqual((await read("honors")).schools,[campus]);
+  assert.equal((await save("honors",honors,"section-draft")).status,200);
+  assert.equal((await snap()).sections.honors,undefined);
+  assert.equal((await read("honors")).draft.entries[0].educationId,"school");
+  assert.equal((await save("honors",honors)).status,200);
+  assert.deepEqual((await snap()).sections.honors.entries.map(e=>e.educationId),["school"]);
+  assert.equal((await save("honors",{...honors,entries:[{...honor,educationId:"bad/id"}]})).status,400);
+  const hidden={...education,entries:[{...campus,visibility:"private"}]};
+  assert.equal((await save("education",hidden)).status,200);
+  assert.deepEqual((await snap()).sections.honors.entries,[]);
+  assert.deepEqual((await read("honors")).schools,[]);
+  assert.equal((await save("education",{...hidden,visibility:"private"})).status,200);
+  assert.equal((await snap()).sections.honors,undefined);
+  assert.equal((await save("education",{...education,visibility:"public",entries:[{...campus,visibility:"public"}]})).status,200);
+  assert.equal((await snap()).sections.honors.entries[0].id,"a");
+});

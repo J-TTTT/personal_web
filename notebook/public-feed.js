@@ -32,6 +32,7 @@
           for (const entry of doc.entries) {
             fields(entry,["id","kind","title","period","summary","detail","track","image","url","linkText",
               "titleEn","periodEn","summaryEn","detailEn","linkTextEn",
+              ...(kind==="honor"?["educationId"]:[]),
               ...(kind==="study"?["category","status","venue","venueEn","authors","authorsEn","highlight","highlightEn","paper","code","bibtex"]:[]),
               ...(kind==="project"?["group","contribution","contributionEn","result","resultEn","code","demo","video"]:[])]);
             check(entry.kind===kind && entry.id && entry.title?.trim() && typeof entry.detail==="string");

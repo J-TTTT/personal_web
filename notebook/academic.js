@@ -40,7 +40,7 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
       row[k]?`<p><b>${say(zh,en)}</b>　${esc(row[k])}</p>`:"").join("");
   }
   function meta(row) {
-    return (row.kind==="study"?`<small class="ac-venue">${venue(row)}</small>${authors(row)}`:"")+project(row)+resources(row);
+    return honors(row.honors)+(row.kind==="study"?`<small class="ac-venue">${venue(row)}</small>${authors(row)}`:"")+project(row)+resources(row);
   }
   function publication(row,href) {
     const tag=["review","submitted","rebuttal"].includes(row.status)?"review":row.category||"publication";
@@ -63,6 +63,17 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
     for(const entry of box.querySelectorAll("[data-category]")) entry.hidden=button.dataset.paper!=="all" && button.dataset.paper!==entry.dataset.category;
     box.querySelector("[data-empty]").hidden=!!box.querySelector("[data-category]:not([hidden])");
   });
+  function honors(items,compact=false) {
+    if (!items?.length) return "";
+    return `<div class="education-honors">
+      <div class="honor-heading"><span aria-hidden="true">✦</span> ${say("荣誉与奖学金","Honors & Scholarships","榮譽與獎學金")} <small>${String(items.length).padStart(2,"0")}</small></div>
+      <ul>${items.map(item=>`<li data-honor-id="${esc(item.id)}" tabindex="-1">
+        <span class="honor-date" dir="auto">${esc(translate(item.period))}</span>
+        <div>${item.beforeEnrollment?`<span class="before-enrollment">${say("入学前","Before enrollment","入學前")}</span>`:""}<span class="honor-title">${esc(translate(item.title))}</span>
+        ${compact?"":paragraph(item.summary)+(item.detail===item.summary?"":paragraph(item.detail))+resources(item)+
+          (photo(item.image)?`<img loading="lazy" alt="" ${photo(item.image)}>`:"")}</div>
+      </li>`).join("")}</ul></div>`;
+  }
   function row(e,href) {
     const image=photo(e.image);
     const title=esc(translate(e.title));
@@ -70,7 +81,7 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
     const detail=e.detail===e.summary?"":paragraph(e.detail);
     return `<article class="ac-row${image?" illustrated":""}"><time dir="auto">${esc(translate(e.period))}</time><div>
       <h3>${href?`<a href="${esc(href)}">${title} <span>↗</span></a>`:title}</h3>
-      ${note}${e.kind==="post" && e.tag?`<small>${esc(e.tag)}</small>`:""}${detail}${project(e)}${resources(e)}</div>
+      ${note}${e.kind==="post" && e.tag?`<small>${esc(e.tag)}</small>`:""}${detail}${project(e)}${resources(e)}${honors(e.honors)}</div>
       ${image?`<img loading="lazy" alt="" ${image}>`:""}</article>`;
   }
   function projects(items,render) {
@@ -81,7 +92,7 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
   const menuEntry=(s,name,code)=>`<a href="#academic/${s.id}" data-ac-nav="${s.id}" style="--tone:${s.color}"><i class="planet t-${s.type}" aria-hidden="true"></i><span>${esc(name(s.id))}</span><small>${code(s)}</small></a>`;
   let observer;
   function clear(){observer?.disconnect();}
-  function mount(root,{sectors,name,code,profile,entries,intro}) {
+  function mount(root,{sectors,name,code,profile,entries,intro,unplaced}) {
     clear();
     const display=profile.name||profile.brand||"";
     const short=lang().startsWith("zh") && profile.nameEn && display.match(/^[\p{Script=Han}·]+(?=\s+[A-Za-z])/u);
@@ -92,7 +103,7 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
         s.id==="projects"?projects(items,e=>row(e)):items.map(e=>row(e)).join("");
       return `<section class="ac-section" id="ac-${s.id}" style="--tone:${s.color}">
         <header><span>${code(s)}</span><h2>${esc(name(s.id))}</h2>${lang().startsWith("zh")?`<small>${esc(s.en)}</small>`:""}</header>
-        ${intro(s.id)?`<p class="ac-intro">${esc(intro(s.id))}</p>`:""}${list}</section>`;
+        ${intro(s.id)?`<p class="ac-intro">${esc(intro(s.id))}</p>`:""}${list}${s.id==="education"?honors(unplaced):""}</section>`;
     }).join("");
     root.innerHTML=`<div class="ac-frame">
       <nav class="ac-index" aria-label="${say("学术目录","Contents")}">${sectors.map(s=>menuEntry(s,name,code)).join("")}</nav>
@@ -119,5 +130,5 @@ window.AtlasReader = function({esc,photo,lang,translate}) {
     for(const node of blocks) observer.observe(node);
     active();
   }
-  return {mount,clear,meta,resources,publications,projects,row};
+  return {mount,clear,meta,resources,publications,projects,row,honors};
 };

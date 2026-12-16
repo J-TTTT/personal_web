@@ -29,5 +29,39 @@ window.AtlasContent = (() => {
     const entries=Object.values(live).flatMap(section=>section.entries || []);
     return {profile,entries};
   }
-  return {sections,defaults,catalog};
+  // Match the original dates before language-specific labels replace them.
+  function periodMonths(period) {
+    const dates = [...(period || "").matchAll(/((?:19|20)\d{2})(?:[./年-](1[0-2]|0?[1-9])(?!\d))?/g)];
+    if (!dates.length) return null;
+    const month = (date, fallback) => Number(date[1])*12 + Number(date[2] || fallback);
+    return {start:month(dates[0],1), end:/至今|现在|現在|present|ongoing/i.test(period) ? Infinity : month(dates.at(-1),12)};
+  }
+  function groupEducation(entries) {
+    const schools = entries.filter(e=>e.kind==="education").map(e=>({entry:e, dates:periodMonths(e.period), honors:[]}));
+    const unplaced = [];
+    for (const award of entries.filter(e=>e.kind==="honor")) {
+      const date = periodMonths(award.period);
+      let school;
+      if (award.educationId) {
+        school = schools.find(s=>s.entry.id===award.educationId);
+        // Never move an explicit link to a different school if the original is hidden.
+        if (!school) continue;
+      } else if (date) {
+        const matches = schools.filter(s=>s.dates && date.start>=s.dates.start && date.end<=s.dates.end);
+        if (matches.length===1) school = matches[0];
+        if (!matches.length) {
+          const upcoming = schools.filter(s=>s.dates && date.end<s.dates.start && s.dates.start-date.end<=6);
+          if (upcoming.length===1) school = upcoming[0];
+        }
+      }
+      if (!school) unplaced.push(award);
+      else school.honors.push({...award,beforeEnrollment:!!(date && school.dates && date.end<school.dates.start)});
+    }
+    const groups = new Map(schools.map(s=>[s.entry,s.honors]));
+    return {
+      entries:entries.filter(e=>e.kind!=="honor").map(e=>groups.has(e)?{...e,honors:groups.get(e)}:e),
+      unplaced
+    };
+  }
+  return {sections,defaults,catalog,groupEducation};
 })();

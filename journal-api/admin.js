@@ -57,7 +57,7 @@
     if (active && nav.scrollWidth>nav.clientWidth) {
       nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-active.offsetWidth)/2;
     }
-    $("visit").href=website+"#"+key;
+    $("visit").href=website+"#"+(key==="honors"?"education":key);
     $("visit").textContent="查看公开页面 ↗";
   }
   function renderState() {
@@ -131,13 +131,22 @@
       ${links(doc)}${group(field("github","GitHub",1500,doc.github),field("scholar","Google Scholar",1500,doc.scholar))}
       ${group(field("orcid","ORCID",1500,doc.orcid),field("cv","CV / 简历链接",1500,doc.cv))}${english(doc,"profile")}</div>`;
   }
+  function schoolField(row) {
+    const schools=state.schools||[];
+    const absent=row.educationId && !schools.some(s=>s.id===row.educationId);
+    return `<label class="field">归属的教育经历<select data-field="educationId">
+      <option value="">按获奖时间自动匹配</option>
+      ${absent?`<option value="${esc(row.educationId)}" selected>原经历未公开，奖励暂不展示</option>`:""}
+      ${schools.map(s=>`<option value="${esc(s.id)}" ${s.id===row.educationId?"selected":""}>${esc([s.title,s.period].filter(Boolean).join(" · "))}</option>`).join("")}
+    </select></label>`;
+  }
   function itemEditor(row) {
     if (!row) return '<p class="empty">还没有条目。点击「新增条目」开始编辑。</p>';
     const track=`<label class="field">关联研究方向<select data-field="track">${Object.entries(tracks).map(([id,t])=>`<option value="${id}" ${row.track===id?"selected":""}>${t}</option>`).join("")}</select></label>`;
     return `<div class="item-edit" data-row>
       <div class="row-head"><h2>编辑条目</h2><div>${action("up","↑ 上移","quiet",!chosen)}${action("down","↓ 下移","quiet",chosen===doc.entries.length-1)}${action("remove","移除","quiet danger",row.blind)}</div></div>
       ${access(row)}${field("title","标题",180,row.title,0,key==="research-log"?"论文或成果名称":"输入条目标题")}
-      ${group(field("period","时间 / 时间段",90,row.period,0,"例如  2025.09 — 至今"),track)}
+      ${group(field("period","时间 / 时间段",90,row.period,0,"例如  2025.09 — 至今"),key==="honors"?schoolField(row):track)}
       ${metadata(row)}${field("summary",key==="work"?"职位":key==="projects"?"项目背景":"列表摘要",1500,row.summary,3)}
       ${field("detail",key==="research-log"?"摘要 / Abstract":key==="work"?"主要贡献":"详情正文",60000,row.detail,8,"空行可分隔段落")}
       ${photo(row)}${links(row)}${english(row)}
@@ -150,6 +159,7 @@
       ${itemEditor(current())}</div>`;
   }
   function sectionFields() {
+    if (key==="honors") return `<div class="panel"><p>奖励显示在教育经历下。先发布学校，再为奖励指定归属。自动匹配会优先选择在读时间，开学前半年内的奖励会标注「入学前」。没有明确归属的奖励单独列在教育经历末尾。指定的经历隐藏时，关联奖励也会隐藏。</p></div>${entries()}`;
     return `<div class="panel">${field("label","分栏名称",20,doc.label)}${field("intro","分栏导语",600,doc.intro,3)}
     ${english(doc,"section")}${key==="journal"?'<a class="back-link" href="#journal">← 返回日志写作台</a>':""}</div>${doc.entries?entries():""}`;
   }
@@ -225,7 +235,7 @@
       if (discard) {chosen=0;preview=false;}
       navigation();
       paint();
-      note(publish?value.filtered?"已保存。含有双盲关联词的内容已自动隐藏，请核对相关分栏。":"设置已生效。静态网页正在重新生成。":discard?"已放弃草稿，公开内容未变。":"草稿已保存，只有你可见。");
+      note(publish?value.filtered?(key==="honors"?"已保存。部分奖励因关联经历未公开或双盲保护而隐藏。":"已保存。含有双盲关联词的内容已自动隐藏，请核对相关分栏。"):"设置已生效。静态网页正在重新生成。":discard?"已放弃草稿，公开内容未变。":"草稿已保存，只有你可见。");
     } catch(error) { report(error); }
     finally { pending(false); if (status.classList.contains("problem") && $("feedback")) $("feedback").textContent=status.textContent; }
   }

@@ -132,3 +132,26 @@ test("A stale cache or backend cannot replace a newer publication or resurrect w
   await cached.app.journal.refresh();
   assert.equal(cached.app.journal.value.length,1);
 });
+
+test("Education matches original dates, labels early scholarships and respects explicit assignments",()=>{
+  const window={FIELDNOTES_FILE:{}};
+  runInNewContext(readFileSync(new URL("../notebook/sections.js",import.meta.url),"utf8"),{window});
+  const {groupEducation}=window.AtlasContent;
+  const school={id:"college",kind:"education",period:"2001.09 — 2005.06"};
+  const earlier={id:"secondary",kind:"education",period:"1998.09 — 2001.06"};
+  const first={kind:"honor",period:"2001.07",periodEn:"Jul 2001",title:"Scholarship"};
+  const entries=[school,first,{kind:"honor",period:"2002 — 2004"},{kind:"honor",period:""}];
+  const grouped=groupEducation(entries);
+  assert.equal(grouped.entries.length,1);
+  assert.equal(grouped.entries[0].honors.length,2);
+  assert.equal(grouped.entries[0].honors[0].beforeEnrollment,true);
+  assert.equal(grouped.entries[0].honors[1].beforeEnrollment,false);
+  assert.equal(grouped.unplaced.length,1);
+  assert.equal(school.honors,undefined);
+  const linked={...first,educationId:"secondary"};
+  const moved=groupEducation([school,earlier,linked]);
+  assert.equal(moved.entries[0].honors.length,0);
+  assert.equal(moved.entries[1].honors[0].beforeEnrollment,false);
+  assert.equal(groupEducation([school,linked]).entries[0].honors.length,0);
+  assert.equal(groupEducation([school,{...school,id:"duplicate"},first]).unplaced.length,1);
+});
