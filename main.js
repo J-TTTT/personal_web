@@ -75,7 +75,7 @@
     overview:["板块概览","板塊概覽","Section overview","Visão geral","Vista general","Vue d’ensemble","섹션 개요","セクション一覧","نظرة عامة","Обзор разделов","Bereichsübersicht"],
     surface:["星球地图","星球地圖","Planetary map","Mapa do planeta","Mapa del planeta","Carte de la planète","행성 지도","惑星地図","خريطة الكوكب","Карта планеты","Planetenkarte"],
     openSurface:["探索这颗星球","探索這顆星球","Explore this planet","Explorar este planeta","Explorar este planeta","Explorer cette planète","이 행성 탐색","この惑星を探索","استكشف هذا الكوكب","Исследовать планету","Planeten erkunden"],
-    choosePlace:["点选地点，预览内容","點選地點，預覽內容","Select a location to preview it","Selecione um local para ver o conteúdo","Selecciona un lugar para ver su contenido","Choisissez un lieu pour un aperçu","지점을 선택해 미리 보기","地点を選んでプレビュー","اختر موقعاً لمعاينة محتواه","Выберите точку для просмотра","Ort für eine Vorschau auswählen"],
+    choosePlace:["点选星球，预览内容","點選星球，預覽內容","Select a planet to preview an entry","Selecione um planeta para ver o conteúdo","Selecciona un planeta para ver su contenido","Sélectionnez une planète pour un aperçu","행성을 선택해 미리 보기","惑星を選んでプレビュー","اختر كوكبًا لمعاينة المحتوى","Выберите планету для просмотра","Planeten für eine Vorschau auswählen"],
     contents:["条目列表","條目列表","Entries","Registros","Entradas","Articles","항목 목록","記事一覧","المدخلات","Записи","Einträge"],
     map:["返回星图","返回星圖","Star map","Mapa estelar","Mapa estelar","Carte du ciel","별 지도로","星図に戻る","خريطة النجوم","Звёздная карта","Sternkarte"],
     pause:["暂停动画","暫停動畫","Pause motion","Pausar animação","Pausar animación","Pause des animations","동작 멈추기","動きを止める","إيقاف الحركة","Остановить движение","Animation anhalten"],
@@ -83,7 +83,7 @@
     related:["继续探索","繼續探索","Explore further","Explorar mais","Seguir explorando","Poursuivre la lecture","이어서 살펴보기","続けて読む","استكشف المزيد","Читайте дальше","Weiter erkunden"],
     source:["网页源码","網頁原始碼","Website source","Código do site","Código del sitio","Code source du site","사이트 소스","サイトのソース","مصدر الموقع","Исходный код сайта","Quellcode der Website"],
     "research-log":["遮住星空背景，或让相机沿轨道转过一个角度。两组对照实验，追踪图像识别的变化。","從一個問題開始，記錄實驗設計和對照結果。","Experiments, controls and the questions behind them.","Experimentos, controles e as perguntas que os motivam.","Experimentos, controles y las preguntas que los motivan.","Des expériences, leurs témoins et les questions de départ.","질문에서 출발하는 실험 설계와 비교 기록.","問いから始まる実験設計と比較の記録。","التجارب ومجموعات المقارنة والأسئلة التي تنطلق منها.","Эксперименты, контрольные сравнения и исходные вопросы.","Experimente, Vergleiche und die Fragen dahinter."],
-    research:["从环形山的三维重建到机械臂的采样动作，沿四条轨道探索感知与智能。","依方向探索研究問題，以及可以如何驗證它們。","Explore research questions by field and ways to test them.","Explore questões por área e formas de testá-las.","Explora preguntas por área y maneras de comprobarlas.","Parcourez les questions par domaine et les moyens de les tester.","분야별 연구 질문과 검증 방법을 살펴본다.","分野ごとの研究課題と検証方法をたどる。","استكشف أسئلة البحث حسب المجال وطرق اختبارها.","Вопросы по направлениям и способы их проверить.","Forschungsfragen nach Gebiet und Möglichkeiten, sie zu prüfen."],
+    research:["从环形山的三维重建到机械臂的采样动作，从四个方向探索感知与智能。","依方向探索研究問題，以及可以如何驗證它們。","Explore research questions by field and ways to test them.","Explore questões por área e formas de testá-las.","Explora preguntas por área y maneras de comprobarlas.","Parcourez les questions par domaine et les moyens de les tester.","분야별 연구 질문과 검증 방법을 살펴본다.","分野ごとの研究課題と検証方法をたどる。","استكشف أسئلة البحث حسب المجال وطرق اختبارها.","Вопросы по направлениям и способы их проверить.","Forschungsfragen nach Gebiet und Möglichkeiten, sie zu prüfen."],
     projects:["扫描一张桌子的点云，重建桌上的物体，再让机器人试着抓住它。","從三維重建到機器人抓取，開啟專案查看方法與展示。","From 3D reconstruction to robot grasping, explore methods and demos.","Da reconstrução 3D à preensão robótica, explore métodos e demonstrações.","De la reconstrucción 3D al agarre robótico, explora los métodos y las demos.","De la reconstruction 3D à la préhension robotique, découvrez méthodes et démos.","3D 재구성에서 로봇 파지까지 방법과 데모를 살펴본다.","3D再構成からロボット把持まで、手法とデモを探る。","من إعادة البناء ثلاثي الأبعاد إلى قبض الروبوت، استكشف الأساليب والعروض.","От трёхмерной реконструкции до захвата предметов — методы и демонстрации.","Von 3D-Rekonstruktion bis Robotergreifen: Methoden und Demos."],
     work:["从观测站换班到影像复核，记录任务里的分工，也记录怎样把实验交给下一位同伴。","工作中的任務、協作與交接記錄。","Tasks, collaboration and handovers.","Tarefas, colaboração e transições.","Tareas, colaboración y entregas.","Missions, collaborations et transmissions.","업무, 협업, 인수인계 기록.","仕事、協働、引き継ぎの記録。","المهام والتعاون وتسلّم العمل.","Задачи, сотрудничество и передача работы.","Aufgaben, Zusammenarbeit und Übergaben."],
     social:["从一张观测图开始，交换对深空影像的解读，留下下一次共读的问题。","讀書會、學術交流與社群活動。","Reading groups, academic exchange and community activities.","Grupos de leitura, intercâmbio acadêmico e atividades comunitárias.","Grupos de lectura, intercambio académico y comunidad.","Clubs de lecture, échanges et activités collectives.","독서 모임, 학술 교류와 지역 활동.","読書会、学術交流、コミュニティ活動。","حلقات القراءة والتبادل الأكاديمي والأنشطة المجتمعية.","Семинары, научное общение и общественная деятельность.","Lesekreise, wissenschaftlicher Austausch und Gemeinschaft."],
@@ -177,6 +177,7 @@
     const height = entry.target.offsetHeight + "px";
     document.documentElement.style.setProperty("--mast-height", height);
     if ($("destination").hidden) document.documentElement.style.setProperty("--home-mast-height", height);
+    else revealActiveSector();
     alignReadingEdge();
   }).observe(mast);
   new ResizeObserver(([entry]) => {
@@ -191,7 +192,6 @@
     $("motion").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (enabled ? '<path d="M8 5v14m8-14v14" stroke-width="2.6"/>' : '<path d="M7 4l12 8-12 8z"/>') + '</svg><span class="motion-word">' + esc(t(enabled ? "pause" : "play")) + '</span>';
     $("motion").setAttribute("aria-label", t(enabled ? "pause" : "play"));
     universe.setMotion(enabled);
-    PlanetMotion.setMotion(enabled);
     if (!enabled) {
       pageSlide?.skipTransition();
       if (current?.browse) window.scrollTo({top:scrollY,behavior:"instant"});
@@ -246,12 +246,13 @@
     $("explore").href=sectorById.has("research")?"#research":sectors.length?link(sectors[0]):"#academic";
     $("browse-link").href=sectorById.has("profile")?"#browse/profile":"#browse";
     $("browse-link").hidden=!allSectors.length;
-    const sectorCard = (s,i) => `<a href="${link(s)}" style="--c:${s.color}">
-      <span aria-hidden="true" class="nav-world planet t-${s.type}"></span>
+    const sectorCard = (s, icon) => `<a href="${link(s)}" style="--c:${s.color}">${icon}
       <span><small aria-hidden="true" dir="ltr">${sectorCode(s)} / ${codes[s.id]}</small><strong>${esc(sectionName(s.id))}</strong></span></a>`;
-    $("dock").innerHTML = sectors.map(sectorCard).join("");
+    $("dock").innerHTML = sectors.map(s => sectorCard(s,
+      `<span aria-hidden="true" class="nav-world planet t-${s.type}"></span>`)).join("");
     $("sector-nav").setAttribute("aria-label", t("overview"));
-    $("sector-nav").innerHTML = sectors.map(sectorCard).join("");
+    $("sector-nav").innerHTML = sectors.map(s => sectorCard(s,
+      `<span aria-hidden="true" class="nav-cloud" style="--sprite:${clouds[s.id].sprite}"><span class="nebula-image"></span></span>`)).join("");
     homeOverview();
     universe.labels(sectionName,homePortals,sectorById.has("profile"));
     $("sun").title = sectorById.has("profile")?sectionName("profile"):"";
@@ -317,49 +318,38 @@
       <details class="photo-credits"><summary>${esc(t("credits"))}</summary><p>ESA/Hubble · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><dl>${credits}</dl></details>`;
   }
 
-  const shortNames = new Map([
-    ["atlas-neuro","脑科学"], ["atlas-example-background","背景遮挡"],
-    ["atlas-example-view-study","视角变化"], ["atlas-example-rebuild","多视角重建"],
-    ["atlas-example-role","观测分工"], ["atlas-example-figure-club","一图共读"]
-  ]);
   const chosenPlace = new Map();
   function mountMap(sector, track) {
     const root = $("planet-map");
-    const orbitLinks = $("world-links");
-    const orbitPages = $("world-pages");
     const entries = sectionEntries(sector);
-    const pageSize = sector === origin && sectors.length<=7 ? sectors.length : PlanetSurface.sheetSize;
-    const skinOffset = {work:2, social:4}[sector.id] || 0;
-    const looks = ["ringed","earth","mars","binary","frost","volcanic","gas","aurora"].filter(type => type !== sector.type);
+    const pageSize = sector === origin && sectors.length === 7 ? 7 : PlanetSurface.sheetSize;
+    const looks = [...new Set([sector.type,"ringed","earth","mars","binary","frost","volcanic","gas","aurora","dunes","medal"])];
     const usedLooks = new Set();
     const allPlaces = sector === origin
       ? sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:sectionName(s.id), summary:introduction(s.id), url:link(s), action:t("openSurface")}))
       : entries.map((entry,i) => {
         if (i % pageSize === 0) usedLooks.clear();
-        const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[(i + skinOffset) % looks.length];
+        const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[i % looks.length];
         const type = usedLooks.has(preferred) ? looks.find(look => !usedLooks.has(look)) : preferred;
         usedLooks.add(type);
-        return {id:entry.id,index:i,track:entry.track,type,title:tr(entry.title),summary:tr(entry.summary),url:link(sector,entry),action:t(hasDemo(entry) ? "tryDemo" : "details")};
+        return {id:entry.id,index:i,track:entry.track,type,title:tr(entry.title),summary:tr(entry.summary || entry.venue || entry.period),url:link(sector,entry),action:t(hasDemo(entry) ? "tryDemo" : "details")};
       });
     const places = allPlaces.filter(p => sector.id !== "research" || !track || p.track === track);
     if (!places.length) {
       root.hidden = true;
-      document.querySelector('[data-jump="planet-map"]')?.setAttribute("hidden","");
       return;
     }
-    orbitLinks.hidden = false;
     const sheets = [...new Set(places.map(p => Math.floor(p.index / pageSize)))];
     let selected = places.find(p => p.id === chosenPlace.get(sector.id)) || places[0];
     const number = p => String(p.index+1).padStart(2,"0");
     root.tabIndex = -1;
-    root.innerHTML = `<div class="map-heading"><h2><span class="index-tag" aria-hidden="true">${sector.id === "journal" ? "02" : "01"}</span>${esc(t("surface"))}</h2><p>${esc(t("choosePlace"))}</p></div>
+    root.innerHTML = `<div class="map-heading"><h2><span class="index-tag" aria-hidden="true">01</span>${esc(t("surface"))}</h2><p>${esc(t("choosePlace"))}</p></div>
       <div class="survey"><div class="map-plot" dir="ltr"><canvas width="960" height="440" aria-hidden="true"></canvas>
         <span class="latitude north" aria-hidden="true">60° N</span><span class="latitude equator" aria-hidden="true">0°</span><span class="latitude south" aria-hidden="true">60° S</span>
-        <div class="map-pins" role="group" aria-label="${esc(t("surface"))}"></div><a class="map-caption" dir="auto"></a></div>
+        <div class="map-pins" role="group" aria-label="${esc(t("surface"))}"></div></div>
         <div class="map-aside"><div class="place-preview" aria-live="polite" aria-atomic="true"></div>
         <div class="map-pages" ${sheets.length < 2 ? "hidden" : ""}></div></div></div>`;
     const pins = root.querySelector(".map-pins");
-    const caption = root.querySelector(".map-caption");
     const preview = root.querySelector(".place-preview");
     const pages = root.querySelector(".map-pages");
     function choose(place) {
@@ -368,11 +358,6 @@
       if (visits.has(currentVisit)) visits.get(currentVisit).selected = place.id;
       for (const pin of pins.children) pin.setAttribute("aria-pressed",String(pin.dataset.place === place.id));
       const [x,y] = PlanetSurface.coordinate(sector.id,place.index);
-      caption.style.setProperty("--pin-x",x*100+"%");
-      caption.style.setProperty("--pin-y",y*100+"%");
-      caption.classList.toggle("above",y>.69);
-      caption.href = place.url;
-      caption.textContent = place.title;
       const latitude = Math.round(90-y*180), longitude = Math.round(x*360-180);
       const coords = Math.abs(latitude)+"°"+(latitude>=0?"N":"S")+"  "+Math.abs(longitude)+"°"+(longitude>=0?"E":"W");
       preview.innerHTML = `<div class="pin-header" dir="ltr"><span class="place-index" aria-hidden="true">PT · ${number(place)}</span><span>${coords}</span></div>
@@ -381,31 +366,16 @@
     function sheet() {
       const group = Math.floor(selected.index / pageSize);
       const items = places.filter(p => Math.floor(p.index / pageSize) === group);
-      const orbitItems = sector.id === "research" ? allPlaces.filter(p => Math.floor(p.index / pageSize) === group) : items;
-      orbitLinks.innerHTML = orbitItems.map((p,i) => {
-        const direction = sector.id === "research" && tracks.includes(p.track);
-        const label = direction && allPlaces.filter(other => other.track === p.track).length === 1 ? t(p.track) : p.title;
-        const name = label === p.title ? p.title : label + " · " + p.title;
-        const small = lang==="zh-Hans" && shortNames.has(p.id) && entries[p.index] && isSample(entries[p.index])
-          ? shortNames.get(p.id) : "";
-        const orbitCaption = small ? `<span class="full-name">${esc(label)}</span><span class="brief-name">${esc(small)}</span>` : esc(label);
-        const band = orbitItems.length === 1 ? .65 : i/(orbitItems.length-1);
-        const roll = -8 + 6*band;
-        return `<div class="world-orbit" data-band="${band}" style="--roll:${roll}deg">
-          <a class="world-link" href="${esc(p.url)}" data-place="${esc(p.id)}" title="${esc(name)}" aria-label="${esc(name)}">
-          <span class="world-art planet t-${esc(p.type)}" aria-hidden="true">${PlanetMotion.texture(p.type)}</span><span class="world-label">${orbitCaption}</span></a></div>`;
-      }).join("");
-      PlanetMotion.refresh();
       const coords = items.map(p => PlanetSurface.coordinate(sector.id,p.index));
       PlanetSurface.draw(root.querySelector("canvas"),sector.id,coords);
       pins.innerHTML = items.map((p,i) => {
         const [x,y] = coords[i];
-        return `<button type="button" class="place-pin" data-place="${esc(p.id)}" style="left:${100*x}%;top:${100*y}%" title="${esc(p.title)}" aria-label="${esc(number(p)+" · "+p.title)}"><span>${number(p)}</span></button>`;
+        return `<button type="button" class="place-pin" data-place="${esc(p.id)}" style="left:${100*x}%;top:${100*y}%" title="${esc(p.title)}" aria-label="${esc(number(p)+" · "+p.title)}">
+          <span class="pin-planet planet t-${esc(p.type)}" aria-hidden="true"></span>
+          <span class="pin-number" aria-hidden="true">${number(p)}</span></button>`;
       }).join("");
       if (sheets.length > 1) {
         pages.innerHTML = sheets.map(n => `<button type="button" data-sheet="${n}" aria-pressed="${n === group}">${sheets.indexOf(n)+1}</button>`).join("");
-        orbitPages.hidden = false;
-        orbitPages.innerHTML = pages.innerHTML;
       }
       choose(selected);
     }
@@ -413,12 +383,7 @@
       const pin = event.target.closest("[data-place]");
       if (pin) choose(places.find(p => p.id === pin.dataset.place));
     };
-    orbitLinks.onclick = event => {
-      const planet = event.target.closest("a[data-place]");
-      const place = planet && places.find(p => p.id === planet.dataset.place);
-      if (place) choose(place);
-    };
-    pages.onclick = orbitPages.onclick = event => {
+    pages.onclick = event => {
       const button = event.target.closest("[data-sheet]");
       if (!button) return;
       selected = places.find(p => Math.floor(p.index / pageSize) === Number(button.dataset.sheet));
@@ -436,7 +401,7 @@
   function filters(route) {
     if (route.id !== "research") return "";
     return `<nav class="filters" aria-label="${esc(t("filter"))}">${["",...tracks].map(key =>
-        `<a href="#research?track=${key || "all"}"${key === route.track ? ' aria-current="true"' : ""}>${key ? '<i aria-hidden="true" class="track-orb planet t-' + trackLooks[key] + '"></i>' : ""}${esc(t(key || "allTracks"))}</a>`).join("")}</nav>`;
+        `<a href="#research?track=${key || "all"}"${key === route.track ? ' aria-current="true"' : ""}>${esc(t(key || "allTracks"))}</a>`).join("")}</nav>`;
   }
   function listing(route) {
     const {sector:s,track} = route;
@@ -468,18 +433,16 @@
   }
   function sectorPage(route,heading) {
     const s = route.sector;
-    const name = sectionName(s.id), sub = s === origin ? tr(profile.intro) : introduction(s.id);
+    const sub = s === origin ? tr(profile.intro) : introduction(s.id);
     const isJournal = s.id === "journal";
-    const actions = isJournal ? journal.actions() : `
-            <button type="button" data-jump="planet-map">${esc(t("surface"))} <span aria-hidden="true">↓</span></button>
-            ${s===origin?"":`<button type="button" data-jump="entries">${esc(t("contents"))} <span aria-hidden="true">↓</span></button>`}`;
+    const actions = isJournal ? journal.actions() : s === origin ? "" :
+      `<button type="button" data-jump="entries">${esc(t("contents"))} <span aria-hidden="true">↓</span></button>`;
     return `<header class="sector-hero inner" style="--scene-image:url('${sceneFor(s)}')"><div class="hero-copy">
-          <p class="eyebrow" dir="ltr"><span>SECTOR ${sectorCode(s)}</span><span class="sub-code">${esc(s.en.toUpperCase())}</span></p>${heading}<p class="description">${esc(sub)}</p>
-          <div class="sector-actions">${actions}</div></div>
-          <div class="hero-orrery"><div class="world-system" data-sector="${esc(s.id)}"><span class="arrival-planet planet t-${esc(s.type)}" aria-hidden="true">${PlanetMotion.texture(s.type)}</span>
-          <nav id="world-links" aria-label="${esc(name + ' · ' + t('contents'))}" hidden></nav></div>
-          <div id="world-pages" hidden></div></div></header>
-          <div class="inner content">${isJournal ? journal.archive() : s === origin ? about() : filters(route)}<section id="planet-map"></section>
+          <p class="eyebrow" dir="ltr"><span>SECTOR ${sectorCode(s)}</span><span class="sub-code">${esc(s.en.toUpperCase())}</span></p>${heading}
+          ${sub ? `<p class="description">${esc(sub)}</p>` : ""}</div>
+          ${actions ? `<div class="sector-actions">${actions}</div>` : ""}</header>
+          <div class="inner content">${s === origin ? about() : filters(route)}<section id="planet-map"></section>
+          ${isJournal ? journal.archive(journal.entries().length ? "02" : "01") : ""}
           ${s === origin || isJournal ? "" : `<h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">02</span>${esc(t("contents"))}</h2>${listing(route)}`}</div>`;
   }
   document.addEventListener("click",ev => {
@@ -490,12 +453,20 @@
     target.scrollIntoView({block:"start",behavior:moves() ? "smooth" : "instant"});
   });
   function homeAbout() {
-    if (!sectorById.has("profile")) {$("home-about").replaceChildren(); PlanetMotion.mount(null);return;}
+    if (!sectorById.has("profile")) {$("home-about").replaceChildren();return;}
     const heading = `<h2 tabindex="-1" id="home-about-title">${esc(sectionName("profile"))}</h2>`;
     $("home-about").innerHTML = sectorPage({sector:origin},heading) +
       `<div class="inner"><a class="browse-link" href="#browse">${esc(t("overview"))} ↓</a></div>`;
     mountMap(origin);
-    PlanetMotion.mount($("home-about").querySelector(".world-system"));
+  }
+  function revealActiveSector() {
+    const nav = $("sector-nav");
+    const active = nav.querySelector("[aria-current]");
+    if (!active) return;
+    const tab = active.getBoundingClientRect(), strip = nav.getBoundingClientRect();
+    if (tab.left < strip.left || tab.right > strip.right) {
+      nav.scrollBy({left:(tab.left + tab.right - strip.left - strip.right)/2, behavior:"instant"});
+    }
   }
   function destination(route) {
     const {sector:s, entry:e} = route;
@@ -504,10 +475,7 @@
     nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
     if (activeLink) {
       activeLink.setAttribute("aria-current", e || route.track ? "location" : "page");
-      const tab = activeLink.getBoundingClientRect(), strip = nav.getBoundingClientRect();
-      if (tab.left < strip.left || tab.right > strip.right) {
-        nav.scrollBy({left:(tab.left + tab.right - strip.left - strip.right)/2, behavior:"instant"});
-      }
+      revealActiveSector();
     } else {
       nav.scrollLeft = 0;
     }
@@ -527,7 +495,6 @@
     const overviewUrl = s === origin ? "#browse" : "#browse/" + s.id;
     $("destination").innerHTML = crumb + page + `<nav class="inner switcher" aria-label="${esc(t("related"))}">${e ? `<a href="${link(s)}">← ${esc(name)}</a>` : `<a href="${link(prev)}">← ${esc(sectionName(prev.id))}</a>`}<a href="${overviewUrl}">${esc(t("overview"))}</a>${!e ? `<a href="${link(next)}">${esc(sectionName(next.id))} →</a>` : ""}</nav>`;
     if (!e) mountMap(s,route.track);
-    PlanetMotion.mount($("destination").querySelector(".world-system"));
     if (e && hasDemo(e)) window.mountCloudSlice($("destination").querySelector(".cloud-demo"));
     document.title = [title,tr(profile.brand)].filter(Boolean).join(" · ");
   }
@@ -559,7 +526,7 @@
     if (!event.target?.closest) return;
     const control = event.target.closest("a[href],button[data-place]");
     if (!control) return;
-    const scope = ["#world-links",".place-preview",".map-pins",".map-plot",".filters","#home-overview","#dock","#system","#sector-nav",".content",".switcher",".crumb","#home"].find(selector => control.closest(selector));
+    const scope = [".place-preview",".map-pins",".map-plot",".filters","#home-overview","#dock","#system","#sector-nav",".content",".switcher",".crumb","#home"].find(selector => control.closest(selector));
     if (scope) {
       const saved = {scope,href:control.getAttribute("href"),pin:control.dataset.place};
       saved.index = focusTargets(saved).indexOf(control);
@@ -638,7 +605,6 @@
       if (academic) {
         $("home-about").replaceChildren();
         $("destination").replaceChildren();
-        PlanetMotion.mount(null);
         if (previous?.id!=="academic" || options.language) {
           reader.mount($("academic"),{sectors:allSectors,name:sectionName,code:sectorCode,profile,entries:sectionEntries,intro:introduction});
         }

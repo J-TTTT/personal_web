@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const api="https://tangjh-field-journal.561809993.workers.dev/api/journal/";
 const marker="<!-- published-snapshot -->";
 const files=["index.html","favicon.svg","CNAME","data.js","journal.css","main.js","orbit.js",
-  "planet-motion.js","style.css","surface.js","notebook","vendor","art"];
+  "style.css","surface.js","notebook","vendor","art"];
 
 export function embed(template,snapshot) {
   if (template.split(marker).length!==2) throw new Error("Missing or duplicate snapshot marker");
@@ -59,7 +59,7 @@ export async function build(output=join(root,"_site")) {
   for (const file of files) {
     const dest=join(output,file);
     if (file==="index.html") await writeFile(dest,html);
-    else await cp(join(root,file),dest,{recursive:true});
+    else await cp(join(root,file),dest,{recursive:true,filter:path=>!/[\\/]world-[\w-]+\.mp4$/.test(path)});
   }
   await mkdir(join(output,"published"));
   for (const [id,bytes] of images) await writeFile(join(output,"published",id+".webp"),bytes);

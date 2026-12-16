@@ -198,7 +198,7 @@ window.createJournal = function createJournal(options) {
     return `<button type="button" data-journal="write"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM14 6l4 4"/></svg>${t("write")}</button>
       <button type="button" data-journal="drafts">${t("drafts")} <b data-count>${shelf.drafts.length}</b></button>${all}`;
   }
-  function archive() {
+  function archive(number = "01") {
     const rows = entries().map(e => `<a class="journal-row" href="${esc(route(e.id))}">
       <time dir="ltr">${esc(e.period)}</time><div><div class="post-meta">${esc(e.tag)}${marker(e)}</div>
       <h3 dir="auto">${esc(e.title)}</h3><p dir="auto">${esc(e.summary)}</p></div><span aria-hidden="true">↗</span></a>`).join("");
@@ -206,7 +206,7 @@ window.createJournal = function createJournal(options) {
       ${hasLegacy()?button("old"):""}${button("backup")}${button("import")}${button("logout")}
       <input type="file" id="journal-file" hidden accept=".json,application/json"></div>`:"";
     const info=offline && !feed ? (location.origin===live || onDesk?"offline":"localInfo") : notice;
-    return `<section class="archive"><header><h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">01</span>${t("list")}</h2>
+    return `<section class="archive"><header><h2 class="list-heading" tabindex="-1" id="entries"><span class="index-tag" aria-hidden="true">${esc(number)}</span>${t("list")}</h2>
       ${tools}</header>
       ${info?`<p role="status" class="desk-state">${t(info)}</p>`:""}
       ${rows || (!info ? `<p class="desk-state">${feed && offline ? options.retryLabel() : t(ready?"noPosts":"loading")}</p>` : "")}</section>`;
