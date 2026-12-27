@@ -7,11 +7,14 @@ window.MapFigures = (() => {
       return n/4294967296;
     };
   }
+  // A map preview and several card illustrations can share one document.
+  let serial=0;
   function draw(kind,c,lang) {
+    const id="diagram-"+(++serial);
     const zh=lang.startsWith("zh"), trad=lang==="zh-Hant";
     const rnd=seeded(75),ink="#72c8fb";
-    let svg=`<defs><pattern id="map-stipple" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r=".8" fill="#8abefa" opacity=".24"/></pattern>
-    <filter id="map-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="500" height="172" fill="url(#map-stipple)"/>`;
+    let svg=`<defs><pattern id="${id}-stipple" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r=".8" fill="#8abefa" opacity=".24"/></pattern>
+    <filter id="${id}-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="500" height="172" fill="url(#${id}-stipple)"/>`;
     function path(d,stroke=ink,width=1,attr=""){svg+=`<path d="${d}" fill="none" stroke="${stroke}" stroke-linejoin="round" stroke-linecap="round" stroke-width="${width}" ${attr}/>`}
     // Batch the dense point clouds so each switch creates only a few SVG paths.
     const clouds = new Map();
@@ -37,7 +40,7 @@ window.MapFigures = (() => {
           svg+=`<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${col}" stroke-opacity=".84" stroke-width=".83"/>`;
         }
     }
-    const dim='opacity=".26"',shine='filter="url(#map-glow)"';
+    const dim='opacity=".26"',shine=`filter="url(#${id}-glow)"`;
     if(kind==="library") {
       const P=(x,y,z=0)=>[234+19*x-18*y,18+6*x+5.65*y-z];
       for(let i=0;i<=12;i++){line([P(i,0),P(i,11)],ink,.72,dim);if(i<12)line([P(0,i),P(12,i)],ink,.72,dim)}

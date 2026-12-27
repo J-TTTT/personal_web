@@ -22,6 +22,13 @@ window.SectionMap = (() => {
     if (/具身智能|embodied ai/i.test(title)) return "embodied";
     return "";
   }
+  function diagram(entry,type,lang) {
+    const concept=subject(entry);
+    const kind=concept==="embodied"?"library":concept;
+    if (!kind || entry.kind==="work") return null;
+    const svg=`<svg class="mini-diagram" dir="ltr" viewBox="0 0 500 172" aria-hidden="true">${MapFigures.draw(kind,colors[type],lang)}</svg>`;
+    return {kind,svg};
+  }
   function related(entry,relatedEntries) {
     if (entry.kind==="education") {
       const thesis=relatedEntries("research-log").find(e=>e.category==="thesis" &&
@@ -234,12 +241,12 @@ window.SectionMap = (() => {
       return `<a class="paired" title="${esc(title(target.entry))}" href="${esc(href(target.id,target.entry))}">
         <span>${esc(label)} · </span>${short(target.entry)} ↗</a>`;
     }
-    function illustrate(entry,hue) {
-      const concept=subject(entry);
-      const kind=concept==="embodied"?"library":concept;
-      if (!kind || entry.kind==="work") return "";
+    function illustrate(entry,type) {
+      const figure=diagram(entry,type,lang);
+      if (!figure) return "";
+      const {kind,svg}=figure;
       return `<div class="map-figure" dir="ltr">
-        <svg class="mini-diagram" viewBox="0 0 500 172" aria-hidden="true">${MapFigures.draw(kind,hue,lang)}</svg>
+        ${svg}
         <span>${esc(t(captions[kind]))}</span>
         ${kind==="library"?`<button type="button" class="run-path">▷ ${esc(t("mapPlay"))}</button>`:""}
       </div>`;
@@ -258,7 +265,7 @@ window.SectionMap = (() => {
         extra=`<button type="button" class="go-honors">← ${esc(title(entry))}</button>`;
         action=`<button class="paired" type="button" data-honor-jump="${esc(award.id)}">${esc(t("mapJump"))} ↓</button>`;
       } else {
-        extra=illustrate(entry,colors[type]);
+        extra=illustrate(entry,type);
         if (entry.kind==="project" && entry.contribution) {
           extra+=`<p class="synopsis"><b>${esc(t("mapMyRole"))}</b> ${esc(tr(entry.contribution))}</p>`;
         }
@@ -341,5 +348,5 @@ window.SectionMap = (() => {
     };
     choose(selected);
   }
-  return {mount,paginate,related,subject};
+  return {mount,paginate,related,subject,diagram};
 })();

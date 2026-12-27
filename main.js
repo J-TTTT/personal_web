@@ -394,11 +394,14 @@
     };
     sheet();
   }
-  function tile(s,entry,number) {
+  function tile(s,{entry,index,type}) {
     const timeline = s.layout === "timeline";
-    const illustrated = !timeline || !!photo(entry.image);
-    const copy = `<p class="meta"><span class="entry-index">${String(number).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
-    return `<a class="${timeline ? "record" : "tile"}${timeline && illustrated ? " with-cover" : ""}" href="${esc(link(s,entry))}">${illustrated ? `<img ${imageFor(entry,s)} referrerpolicy="no-referrer" alt="" loading="lazy">` : ""}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
+    const custom = photo(entry.image);
+    const diagram = s.id==="research" && !custom && SectionMap.diagram(entry,type,lang);
+    const cover = diagram ? diagram.svg : timeline && !custom ? "" :
+      `<img ${imageFor(entry,s)} referrerpolicy="no-referrer" alt="" loading="lazy">`;
+    const copy = `<p class="meta"><span class="entry-index">${String(index+1).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
+    return `<a class="${timeline ? "record" : "tile"}${timeline && cover ? " with-cover" : ""}" href="${esc(link(s,entry))}">${cover}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
   }
   function filters(route) {
     if (route.id !== "research") return "";
@@ -414,8 +417,9 @@
       return items.map(e=>reader.row(e,link(s,e))).join("")+reader.honors(catalog.unplaced);
     }
     if (items.length && s.layout==="timeline") return items.map(e=>reader.row(e,link(s,e))).join("");
-    const visible = s.id === "research" && track ? items.filter(e => e.track === track) : items;
-    return visible.length ? `<div class="${s.layout}">${visible.map(e => tile(s,e,items.indexOf(e)+1)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
+    const visible = s.id==="research" ? SectionMap.paginate(items,s,track).flatMap(sheet=>sheet.page)
+      : items.map((entry,index)=>({entry,index}));
+    return visible.length ? `<div class="${s.layout}">${visible.map(row => tile(s,row)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
   }
   function experiment() {
     return `<div class="cloud-demo"><canvas width="900" height="390" role="img" aria-label="${esc(t("sliceView"))}"></canvas>

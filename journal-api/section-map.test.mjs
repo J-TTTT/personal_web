@@ -5,10 +5,11 @@ import {runInNewContext} from "node:vm";
 
 const window={};
 runInNewContext(readFileSync(new URL("../surface.js",import.meta.url),"utf8"),{window});
+runInNewContext(readFileSync(new URL("../notebook/map-figures.js",import.meta.url),"utf8"),{window});
 runInNewContext(readFileSync(new URL("../notebook/section-map.js",import.meta.url),"utf8"),{
-  window,PlanetSurface:window.PlanetSurface
+  window,PlanetSurface:window.PlanetSurface,MapFigures:window.MapFigures
 });
-const {paginate,related}=window.SectionMap;
+const {paginate,related,diagram}=window.SectionMap;
 
 test("Section map pages follow project groups, including new entries and long archives",()=>{
   const entries=Array.from({length:18},(_,i)=>({id:"p"+i,group:i%4?"earlier":"selected"}));
@@ -34,6 +35,33 @@ test("Research filtering retains list numbers and uses different planets for the
   assert.deepEqual(Array.from(page,p=>p.index),[1,2]);
   assert.notEqual(page[0].type,page[1].type);
   assert.equal(paginate(rows,sector,"neuro").length,0);
+});
+
+test("Research cards and previews share the correct illustration with independent SVG definitions",()=>{
+  const entries=[
+    ["Computer vision","vision","vision"],["具身智能","embodied","library"],
+    ["机器人智能体","embodied","agents"],["World models","ai","world"],["AI for Science","neuro","alignment"]
+  ].map(([title,track,expected])=>({kind:"topic",title,track,expected}));
+  const ids=new Set();
+  for (const track of ["","embodied"]) {
+    const [{page}]=paginate(entries,{id:"research",type:"gas"},track);
+    for (const {entry,type} of page) {
+      const card=diagram(entry,type,"zh-Hans"),preview=diagram(entry,type,"zh-Hans");
+      assert.equal(card.kind,entry.expected);
+      const normalize=svg=>svg.replaceAll(/diagram-\d+/g,"diagram");
+      assert.equal(normalize(card.svg),normalize(preview.svg));
+      for (const {svg} of [card,preview]) {
+        const own=new Set(Array.from(svg.matchAll(/id="([^"]+)"/g),m=>m[1]));
+        assert.ok(own.size>0);
+        for (const id of own) {
+          assert.ok(!ids.has(id));
+          ids.add(id);
+        }
+        for (const [,id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(own.has(id));
+      }
+    }
+  }
+  assert.equal(diagram({kind:"topic",title:"New topic"},"earth","en"),null);
 });
 
 test("Related entries must exist in the current public feed and have an unambiguous match",()=>{

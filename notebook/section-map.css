@@ -50,9 +50,17 @@
 .section-map .sketch-note,.section-map .role-detail {display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .section-map .map-figure {margin-top:13px;background:#040f20ab;border-block:1px solid #35527580;position:relative;overflow:hidden}
 .section-map .map-figure>span {position:absolute;bottom:4px;left:6px;color:#abc3dc;font-size:11px}
-.section-map .mini-diagram {width:100%;height:clamp(94px,7.85vw,121px);display:block;stroke:none;stroke-width:1}
-.section-map .mini-diagram text {font-size:14px;font-weight:600}
-.section-map .map-figure .mini-diagram:lang(en) text {font-size:12.5px}
+.mini-diagram {display:block;width:100%;stroke:none;stroke-width:1}
+.mini-diagram text {font-size:14px;font-weight:600}
+.mini-diagram:lang(en) text {font-size:12.5px}
+.section-map .mini-diagram {height:clamp(94px,7.85vw,121px)}
+.cards .mini-diagram {
+  flex:none;aspect-ratio:2.5;border-bottom:1px solid #304157;
+  background:radial-gradient(ellipse at 50% 95%,#11305290,transparent 80%),#050f21;
+}
+@media(min-width:761px) {
+  .cards .tile:only-child .mini-diagram {height:100%;max-height:215px;border:0}
+}
 .section-map .run-path {position:absolute;bottom:6px;right:5px;border:1px solid #56718c;border-radius:20px;background:#0e2035;color:#d5e6f8;font-size:12px;min-height:29px;padding-inline:10px}
 .section-map .place-preview .synopsis {font-size:14px;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .section-map .place-preview .synopsis b {color:#ecf5ff;margin-inline-end:.3em}
