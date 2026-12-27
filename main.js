@@ -280,14 +280,14 @@
   function meta(entry) {
     return [isSample(entry) ? t("sampleEntry") : "", tracks.includes(entry.track) ? t(entry.track) : "", tr(entry.period)].filter(Boolean).map(esc).join(" · ");
   }
-  function researchRows(sector,entries,track) {
+  function mapRows(sector,entries,track) {
     return SectionMap.paginate(entries,sector,track).flatMap(sheet=>sheet.page);
   }
   function entryCover(entry,sector,{type,detail=false}={}) {
     const custom=photo(entry.image);
-    if (!custom && sector.id==="research") {
-      // Direct links have no selected planet. Resolve its color from the same map as the cards.
-      const planet=type || researchRows(sector,sectionEntries(sector)).find(p=>p.entry.id===entry.id)?.type;
+    if (!custom && (sector.id==="research" || sector.id==="projects")) {
+      // Resolve direct links against the whole map, including earlier project pages.
+      const planet=type || mapRows(sector,sectionEntries(sector)).find(p=>p.entry.id===entry.id)?.type;
       const figure=planet && SectionMap.diagram(entry,planet,lang);
       if (figure) return figure.svg;
     }
@@ -425,7 +425,7 @@
       return items.map(e=>reader.row(e,link(s,e))).join("")+reader.honors(catalog.unplaced);
     }
     if (items.length && s.layout==="timeline") return items.map(e=>reader.row(e,link(s,e))).join("");
-    const visible = s.id==="research" ? researchRows(s,items,track)
+    const visible = s.id==="research" ? mapRows(s,items,track)
       : items.map((entry,index)=>({entry,index}));
     return visible.length ? `<div class="${s.layout}">${visible.map(row => tile(s,row)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
   }

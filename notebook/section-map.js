@@ -7,7 +7,11 @@ window.SectionMap = (() => {
     frost:"#7cddff", volcanic:"#ff9464", aurora:"#8cffc9", dunes:"#ffc276", medal:"#ffc379"
   };
   const trackLooks = {ai:"ringed", vision:"earth", embodied:"mars", neuro:"binary"};
-  const captions = {vision:"mapVision", library:"mapLibrary", agents:"mapAgents", world:"mapWorld", alignment:"mapAlignment"};
+  const captions = {
+    vision:"mapVision", library:"mapLibrary", agents:"mapAgents", world:"mapWorld", alignment:"mapAlignment",
+    topology:"mapTopology", hardware:"mapHardware", robot:"mapRobot", pipeline:"mapPipeline",
+    electronics:"mapElectronics", ideation:"mapIdeation"
+  };
 
   // Match concepts in the published text, never a record's position in the editor.
   function subject(e) {
@@ -20,6 +24,14 @@ window.SectionMap = (() => {
     if (/计算机视觉|計算機視覺|目标检测|目標檢測|computer vision|(?:object|controllable) detection/i.test(title)) return "vision";
     if (/ai\s*(?:for|4)\s*science|脑科学|腦科學/i.test(title)) return "alignment";
     if (/具身智能|embodied ai/i.test(title)) return "embodied";
+    if (e.kind==="project") {
+      if (/拓扑结构|拓撲結構|topology decomposition/i.test(title)) return "topology";
+      if (/硬件安全|硬體安全|hardware security/i.test(title)) return "hardware";
+      if (/智能机器人|智能機器人|intelligent robot design/i.test(title)) return "robot";
+      if (/MIPS/i.test(title) && /五[级級]|five[- ]stage/i.test(title)) return "pipeline";
+      if (/电子系统|電子系統|electronic systems? design/i.test(title)) return "electronics";
+      if (/创意大赛|創意大賽|创意挑战|創意挑戰|innovation challenge/i.test(title)) return "ideation";
+    }
     return "";
   }
   function diagram(entry,type,lang) {

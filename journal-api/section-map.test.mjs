@@ -37,6 +37,35 @@ test("Research filtering retains list numbers and uses different planets for the
   assert.equal(paginate(rows,sector,"neuro").length,0);
 });
 
+test("Project illustrations follow the record across both map groups and direct links",()=>{
+  const labels=[
+    ["世界模型","World models","world"],["图书馆机器人","Library robots","library"],
+    ["目标检测","Object detection","vision"],["拓扑结构","Topology decomposition","topology"],
+    ["硬件安全","Hardware security","hardware"],["智能机器人","Intelligent robot design","robot"],
+    ["五级 MIPS","Five-stage MIPS processor","pipeline"],
+    ["电子系统设计","Electronic systems design","electronics"],["创意挑战赛","Innovation challenge","ideation"]
+  ];
+  const sector={id:"projects",type:"ringed"};
+  for (const lang of ["zh-Hans","en"]) {
+    const entries=labels.map(([zh,en,expected],i)=>({
+      kind:"project",id:String(i),title:lang==="en"?en:zh,expected,
+      track:i===1?"embodied":"",group:i<3?"selected":"earlier"
+    })).reverse();
+    const pages=paginate(entries,sector);
+    assert.equal(pages.length,2);
+    const unique=new Set();
+    for (const {page} of pages) for (const {entry,type} of page) {
+      const {kind,svg}=diagram(entry,type,lang);
+      assert.equal(kind,entry.expected);
+      assert.match(svg,/<path /);
+      assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+      unique.add(svg.replaceAll(/diagram-\d+|#[\da-f]{6}/gi,""));
+    }
+    assert.equal(unique.size,labels.length);
+  }
+  assert.equal(diagram({kind:"project",title:"Unclassified"},"earth","en"),null);
+});
+
 test("Research cards and previews share the correct illustration with independent SVG definitions",()=>{
   const entries=[
     ["Computer vision","vision","vision"],["具身智能","embodied","library"],
