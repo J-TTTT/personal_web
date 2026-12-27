@@ -280,9 +280,20 @@
   function meta(entry) {
     return [isSample(entry) ? t("sampleEntry") : "", tracks.includes(entry.track) ? t(entry.track) : "", tr(entry.period)].filter(Boolean).map(esc).join(" · ");
   }
-  function imageFor(entry, sector) {
-    if (photo(entry.image)) return photo(entry.image);
-    return `src="${esc(artFor(entry,sector))}"`;
+  function researchRows(sector,entries,track) {
+    return SectionMap.paginate(entries,sector,track).flatMap(sheet=>sheet.page);
+  }
+  function entryCover(entry,sector,{type,detail=false}={}) {
+    const custom=photo(entry.image);
+    if (!custom && sector.id==="research") {
+      // Direct links have no selected planet. Resolve its color from the same map as the cards.
+      const planet=type || researchRows(sector,sectionEntries(sector)).find(p=>p.entry.id===entry.id)?.type;
+      const figure=planet && SectionMap.diagram(entry,planet,lang);
+      if (figure) return figure.svg;
+    }
+    if (!detail && sector.layout==="timeline" && !custom) return "";
+    const source=custom || `src="${esc(artFor(entry,sector))}"`;
+    return `<img ${detail?'class="reading-art"':'loading="lazy"'} ${source} referrerpolicy="no-referrer" alt="">`;
   }
   function artFor(entry, sector) {
     if (hasDemo(entry)) return "./art/cloud-slice.webp";
@@ -396,10 +407,7 @@
   }
   function tile(s,{entry,index,type}) {
     const timeline = s.layout === "timeline";
-    const custom = photo(entry.image);
-    const diagram = s.id==="research" && !custom && SectionMap.diagram(entry,type,lang);
-    const cover = diagram ? diagram.svg : timeline && !custom ? "" :
-      `<img ${imageFor(entry,s)} referrerpolicy="no-referrer" alt="" loading="lazy">`;
+    const cover = entryCover(entry,s,{type});
     const copy = `<p class="meta"><span class="entry-index">${String(index+1).padStart(2,"0")}</span>${meta(entry)}</p><h2>${esc(tr(entry.title))}</h2><p>${esc(tr(entry.summary))}</p>`;
     return `<a class="${timeline ? "record" : "tile"}${timeline && cover ? " with-cover" : ""}" href="${esc(link(s,entry))}">${cover}<div class="tile-copy">${copy}<span class="read">${esc(t(hasDemo(entry) ? "tryDemo" : "details"))} →</span></div></a>`;
   }
@@ -417,7 +425,7 @@
       return items.map(e=>reader.row(e,link(s,e))).join("")+reader.honors(catalog.unplaced);
     }
     if (items.length && s.layout==="timeline") return items.map(e=>reader.row(e,link(s,e))).join("");
-    const visible = s.id==="research" ? SectionMap.paginate(items,s,track).flatMap(sheet=>sheet.page)
+    const visible = s.id==="research" ? researchRows(s,items,track)
       : items.map((entry,index)=>({entry,index}));
     return visible.length ? `<div class="${s.layout}">${visible.map(row => tile(s,row)).join("")}</div>` : `<p>${esc(emptyLabel(s.id))}</p>`;
   }
@@ -497,7 +505,7 @@
     const page = e && s.id === "journal" ? journal.article(e) : e
       ? `<div class="inner"><article class="reading-sheet">
           <div class="reading-strip" dir="ltr"><span>SECTOR ${sectorCode(s)} &nbsp; / &nbsp; ${esc(s.en.toUpperCase())}</span><span>LOG · ${String(sectionEntries(s).indexOf(e)+1).padStart(2,"0")}</span></div>
-          <img class="reading-art" ${imageFor(e,s)} referrerpolicy="no-referrer" alt="">
+          ${entryCover(e,s,{detail:true})}
           <div class="reading-body"><header class="reading-head"><p class="eyebrow">${meta(e) || esc(name)}</p>${heading}<p class="lead">${esc(tr(e.summary))}</p></header>
           ${reading(s,e)}</div></article></div>`
       : sectorPage(route,heading);

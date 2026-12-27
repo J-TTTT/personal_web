@@ -54,10 +54,11 @@
 .mini-diagram text {font-size:14px;font-weight:600}
 .mini-diagram:lang(en) text {font-size:12.5px}
 .section-map .mini-diagram {height:clamp(94px,7.85vw,121px)}
-.cards .mini-diagram {
-  flex:none;aspect-ratio:2.5;border-bottom:1px solid #304157;
+.cards .mini-diagram,.reading-sheet > .mini-diagram {
   background:radial-gradient(ellipse at 50% 95%,#11305290,transparent 80%),#050f21;
 }
+.cards .mini-diagram {flex:none;aspect-ratio:2.5;border-bottom:1px solid #304157}
+.reading-sheet > .mini-diagram {height:auto;max-height:315px;border-block:1px solid var(--line)}
 @media(min-width:761px) {
   .cards .tile:only-child .mini-diagram {height:100%;max-height:215px;border:0}
 }
