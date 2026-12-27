@@ -13,7 +13,6 @@
   const photo = id => /^img-[\w-]{43}$/.test(id||"") ? `data-photo="${id}"` : "";
   const samples = new Map(NotebookSample.content.entries.map(entry => [entry.id, entry]));
   const tracks = ["ai", "vision", "embodied", "neuro"];
-  const trackLooks = {ai:"ringed", vision:"earth", embodied:"mars", neuro:"binary"};
   const types = {
     education:{kind:"education",key:"education",art:"deep-field",layout:"timeline",color:"#ffce94"},
     journal: { kind:"post", key:"journalTitle", art:"sky", layout:"journal", color:"#7aeaff" },
@@ -327,20 +326,22 @@
   const chosenPlace = new Map();
   function mountMap(sector, track) {
     const root = $("planet-map");
-    const entries = sectionEntries(sector);
-    const pageSize = sector === origin && sectors.length === 7 ? 7 : PlanetSurface.sheetSize;
-    const looks = [...new Set([sector.type,"ringed","earth","mars","binary","frost","volcanic","gas","aurora","dunes","medal"])];
-    const usedLooks = new Set();
-    const allPlaces = sector === origin
-      ? sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:sectionName(s.id), summary:introduction(s.id), url:link(s), action:t("openSurface")}))
-      : entries.map((entry,i) => {
-        if (i % pageSize === 0) usedLooks.clear();
-        const preferred = sector.id === "research" && tracks.includes(entry.track) ? trackLooks[entry.track] : looks[i % looks.length];
-        const type = usedLooks.has(preferred) ? looks.find(look => !usedLooks.has(look)) : preferred;
-        usedLooks.add(type);
-        return {id:entry.id,index:i,track:entry.track,type,title:tr(entry.title),summary:tr(entry.summary || entry.venue || entry.period),url:link(sector,entry),action:t(hasDemo(entry) ? "tryDemo" : "details")};
+    const rememberPlace = id => {
+      chosenPlace.set(sector.id,id);
+      if (visits.has(currentVisit)) visits.get(currentVisit).selected = id;
+    };
+    if (sector !== origin) {
+      return SectionMap.mount(root, {
+        sector, track, lang, esc, t, tr, moves, hasDemo, rememberPlace,
+        selectedId:chosenPlace.get(sector.id),
+        entries:sectionEntries(sector),
+        relatedEntries:id => sectorById.has(id) ? sectionEntries(sectorById.get(id)) : [],
+        href:(id,entry) => link(sectorById.get(id),entry)
       });
-    const places = allPlaces.filter(p => sector.id !== "research" || !track || p.track === track);
+    }
+    // The home profile still links to sections, not individual records.
+    const pageSize = sectors.length === 7 ? 7 : PlanetSurface.sheetSize;
+    const places = sectors.map((s,i) => ({id:s.id, index:i, type:s.type, title:sectionName(s.id), summary:introduction(s.id), url:link(s), action:t("openSurface")}));
     if (!places.length) {
       root.hidden = true;
       return;
@@ -359,8 +360,7 @@
     const pages = root.querySelector(".map-pages");
     function choose(place) {
       selected = place;
-      chosenPlace.set(sector.id, place.id);
-      if (visits.has(currentVisit)) visits.get(currentVisit).selected = place.id;
+      rememberPlace(place.id);
       for (const pin of pins.children) pin.setAttribute("aria-pressed",String(pin.dataset.place === place.id));
       preview.innerHTML = `<span class="place-index" dir="ltr" aria-hidden="true">PT · ${number(place)}</span>
         <h3><a href="${esc(place.url)}">${esc(place.title)}</a></h3><p>${esc(place.summary)}</p><a class="chapter-go" href="${esc(place.url)}">${esc(place.action)} →</a>`;

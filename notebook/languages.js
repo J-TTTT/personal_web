@@ -2,6 +2,22 @@
 window.NotebookLanguage = (() => {
   const languages = [["zh-Hans","简体中文"],["zh-Hant","繁體中文"],["en","English"],["pt","Português"],["es","Español"],["fr","Français"],["ko","한국어"],["ja","日本語"],["ar","العربية"],["ru","Русский"],["de","Deutsch"]];
   const rows = {
+    "mapPrevious": ["上一项","上一項","Previous","Anterior","Anterior","Précédent","이전","前へ","السابق","Назад","Zurück"],
+    "mapNext": ["下一项","下一項","Next","Seguinte","Siguiente","Suivant","다음","次へ","التالي","Далее","Weiter"],
+    "mapFeatured": ["代表项目","代表項目","Selected","Destaques","Destacados","Sélection","대표","代表","مختارة","Избранные","Auswahl"],
+    "mapEarlier": ["早期项目","早期項目","Earlier","Anteriores","Anteriores","Antérieurs","이전","以前","سابقة","Ранние","Frühere"],
+    "mapMyRole": ["我的工作","我的工作","My role","Meu papel","Mi función","Mon rôle","내 역할","担当","دوري","Моя роль","Mein Beitrag"],
+    "mapHonors": ["荣誉与奖学金","榮譽與獎學金","Honors & scholarships","Prémios e bolsas","Premios y becas","Prix et bourses","수상 및 장학금","受賞・奨学金","الجوائز والمنح","Награды и стипендии","Preise und Stipendien"],
+    "mapBefore": ["入学前","入學前","Before enrollment","Antes da matrícula","Antes de la matrícula","Avant l’inscription","입학 전","入学前","قبل الالتحاق","До поступления","Vor Studienbeginn"],
+    "mapJump": ["定位至列表","定位至列表","Show in list","Ver na lista","Ver en lista","Voir dans la liste","목록에서 보기","一覧で見る","عرض في القائمة","Показать в списке","In Liste zeigen"],
+    "mapThesis": ["论文","論文","Thesis","Tese","Tesis","Mémoire","학위 논문","論文","أطروحة","Диплом","Abschlussarbeit"],
+    "mapPlay": ["播放路径","播放路徑","Play path","Ver percurso","Ver ruta","Voir le trajet","경로 재생","経路を再生","عرض المسار","Показать путь","Pfad abspielen"],
+    "mapReplay": ["重播","重播","Replay","Repetir","Repetir","Rejouer","다시 재생","再生","إعادة","Повтор","Wiederholen"],
+    "mapVision": ["目标检测示意","目標檢測示意","Detection concept","Deteção · esquema","Detección · esquema","Détection · schéma","물체 감지 예시","物体検出の例","مثال على الكشف","Пример детекции","Beispielerkennung"],
+    "mapLibrary": ["路径示意","路徑示意","Sample path","Percurso ilustrativo","Ruta ilustrativa","Exemple de trajet","경로 예시","経路例","مسار توضيحي","Пример пути","Beispielpfad"],
+    "mapAgents": ["任务流程示意","任務流程示意","Task flow example","Fluxo ilustrativo","Ejemplo de flujo","Exemple de flux","작업 흐름 예시","処理の流れの例","مثال لسير المهام","Схема задач","Ablaufbeispiel"],
+    "mapWorld": ["状态预测示意","狀態預測示意","Sample prediction","Previsão ilustrativa","Predicción de ejemplo","Exemple de prédiction","상태 예측 예시","状態予測例","مثال للتنبؤ","Пример прогноза","Beispielprognose"],
+    "mapAlignment": ["特征对齐示意","特徵對齊示意","Alignment example","Alinhamento ilustrativo","Ejemplo de alineación","Exemple d’alignement","특징 정렬 예시","特徴の整合例","مثال للمحاذاة","Пример выравнивания","Merkmalsabgleich"],
     "tryDemo": ["打开互动示例","開啟互動範例","Try the interactive example","Experimentar o exemplo interativo","Probar el ejemplo interactivo","Essayer l’exemple interactif","대화형 예시 열기","操作できる例を開く","جرّب المثال التفاعلي","Открыть интерактивный пример","Interaktives Beispiel öffnen"],
     "chooseEntry": ["选择星点预览条目","選擇星點預覽條目","Select a star to preview an entry","Escolha uma estrela para ver uma entrada","Elige una estrella para ver una entrada","Choisir une étoile pour découvrir une entrée","별을 선택해 항목 미리보기","星を選んで記事をプレビュー","اختر نجمة لمعاينة مدخل","Выберите звезду для просмотра записи","Stern für eine Vorschau auswählen"],
     "readExample": ["阅读示例","閱讀範例","Read example","Ler exemplo","Leer ejemplo","Lire l’exemple","예시 읽기","例を読む","اقرأ المثال","Читать пример","Beispiel lesen"],

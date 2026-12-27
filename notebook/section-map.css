@@ -1,0 +1,132 @@
+/* Keep the home profile map and the section layouts independent. */
+.section-map .sheets {display:inline-flex;gap:1px;border:1px solid #7e9fc54a;padding:2px;border-radius:20px;background:#040e20df}
+.section-map .sheets button {min-height:26px;padding:2px 13px;color:#b8cbe1;font-size:12.5px;border-radius:18px;transition:background-color .18s}
+.section-map .sheets [aria-pressed=true] {background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* Sky, stars and interactive markers */
+.section-map .survey {grid-template-columns:minmax(0,1.55fr) minmax(370px,1fr);background:#081429f7;border-color:#33475e}
+.section-map .map-plot {background:linear-gradient(120deg,#020c1ed9,#061a3580 68%,#0b1e358b),url("../art/sky.webp") 63% 44%/cover;min-height:clamp(361px,26vw,396px)}
+.section-map .map-plot canvas {mix-blend-mode:screen;opacity:.80}
+.section-map .veins {position:absolute;width:100%;height:100%;inset:0;overflow:visible;z-index:1;pointer-events:none}
+.section-map .veins * {vector-effect:non-scaling-stroke}
+.section-map .rails {stroke:#b9daf194;stroke-width:1;stroke-dasharray:3 6}
+.section-map .light-line {stroke:var(--tint);stroke-width:1.3;filter:drop-shadow(0 0 4px var(--tint));opacity:.88}
+.section-map .place-pin {background:none;width:clamp(52px,10cqw,86px);transition:scale .19s}
+.section-map .map-plot[data-count="1"] .place-pin {width:clamp(76px,18cqw,132px)}
+.section-map .pin-planet {filter:drop-shadow(0 0 6px color-mix(in srgb,var(--hue) 38%,transparent))}
+.section-map .pin-planet.t-dunes {filter:hue-rotate(38deg) brightness(1.28) saturate(.9) drop-shadow(0 0 8px #f1a36875)}
+.section-map .place-pin::before {inset:-30%;border:none;box-shadow:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--hue) 17%,transparent),transparent)}
+.section-map .place-pin[aria-pressed=true] {z-index:1}
+.section-map .place-pin[aria-pressed=true]::before {inset:-6%;border:1.35px solid var(--hue);box-shadow:0 0 16px color-mix(in srgb,var(--hue) 55%,transparent),inset 0 0 12px color-mix(in srgb,var(--hue) 35%,transparent);background:transparent}
+.section-map .place-pin[aria-pressed=true]::after {content:"";position:absolute;inset:-16%;border:1px dashed var(--hue);border-radius:50%;opacity:.55}
+.section-map .place-pin:focus-visible, .section-map .place-pin:hover {scale:1.05}
+.section-map .orbit-name {display:block;position:absolute;top:calc(100% + clamp(7px,1.7cqw,15px));left:50%;translate:-50% 0;width:max-content;max-width:42cqw;line-height:1.32;font-size:clamp(13px,2.1cqw,16px);font-weight:600;color:#eff6ff;text-shadow:0 2px 3px #000913,0 0 10px #000811;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.section-map .orbit-name>span {font:650 .78em/1 var(--font-mono);color:var(--hue);margin-inline-end:.2em}
+.section-map [aria-pressed=true] .orbit-name {color:var(--hue)}
+.section-map .map-plot:is([data-count="3"],[data-count="5"],[data-count="6"]) .orbit-name {max-width:31cqw}
+.section-map .map-plot[data-count="1"] .orbit-name {top:calc(100% + 22px)}
+.section-map .sheets {max-width:calc(100% - 25px);position:absolute;z-index:4;inset-inline-start:15px;top:13px}
+.section-map .sheets button {font-size:13px;padding:3px 13px;min-height:31px}
+.section-map select.sheets {color:var(--accent);padding:5px 10px;font-size:13px}
+.section-map .sheets span {font:600 12px var(--font-mono);opacity:.85}
+
+/* Entry preview */
+.section-map .map-aside {align-self:stretch;display:flex;flex-direction:column;justify-content:center;position:relative;overflow-wrap:anywhere;padding:18px clamp(20px,2.05vw,34px);border-inline-start:1px solid #84a1c345;background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--tint) 6%,transparent),transparent 65%)}
+.section-map .map-aside::before {content:"";display:block;height:2px;position:absolute;top:0;inset-inline:0;background:linear-gradient(90deg,var(--tint),transparent 85%)}
+.section-map .map-aside::after {content:"";width:7px;height:7px;background:var(--tint);position:absolute;top:50%;inset-inline-start:-4px;border-radius:50%;transform:translateY(-50%);box-shadow:0 0 11px var(--tint)}
+.section-map .map-commands, .section-map .adjust, .section-map .go-row, .section-map .spot {display:flex;align-items:center}
+.section-map .map-commands, .section-map .go-row {justify-content:space-between;gap:10px}
+.section-map .spot {min-height:26px;font:600 13px/1.3 var(--font-mono);letter-spacing:.07em;gap:6px;color:var(--tint)}
+.section-map .spot i {font-style:normal;color:#8fa8c4}
+.section-map .spot {flex-wrap:wrap}
+.section-map .spot span:not(:empty) {border-inline-start:1px solid #45607f;padding-inline-start:13px;margin-inline-start:7px;text-transform:uppercase;font-size:12.5px;letter-spacing:.05em}
+.section-map .adjust {gap:7px;flex:none}
+[dir=rtl] .section-map .adjust svg {scale:-1 1}
+.section-map .adjust button {border:1px solid #3b506a;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#c4d6eb}
+.section-map .adjust button:hover, .section-map .run-path:hover {color:var(--tint);border-color:var(--tint)}
+.section-map .place-preview h3 {margin:5px 0;font-size:clamp(19px,1.66vw,25px);line-height:1.36;letter-spacing:.01em;text-wrap:balance;overflow-wrap:anywhere}
+.section-map .place-preview p {font-size:clamp(14px,1.05vw,16px);line-height:1.65;overflow-wrap:anywhere;text-wrap:pretty}
+.section-map .place-preview .sketch-note {color:#cfdded}
+.section-map .sketch-note,.section-map .role-detail {display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.section-map .map-figure {margin-top:13px;background:#040f20ab;border-block:1px solid #35527580;position:relative;overflow:hidden}
+.section-map .map-figure>span {position:absolute;bottom:4px;left:6px;color:#abc3dc;font-size:11px}
+.section-map .mini-diagram {width:100%;height:clamp(94px,7.85vw,121px);display:block;stroke:none;stroke-width:1}
+.section-map .mini-diagram text {font-size:14px;font-weight:600}
+.section-map .map-figure .mini-diagram:lang(en) text {font-size:12.5px}
+.section-map .run-path {position:absolute;bottom:6px;right:5px;border:1px solid #56718c;border-radius:20px;background:#0e2035;color:#d5e6f8;font-size:12px;min-height:29px;padding-inline:10px}
+.section-map .place-preview .synopsis {font-size:14px;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.section-map .place-preview .synopsis b {color:#ecf5ff;margin-inline-end:.3em}
+.section-map .role-detail {margin-top:16px;border-inline-start:2px solid color-mix(in srgb,var(--tint) 68%,transparent);padding-inline-start:15px}
+.section-map .go-row {gap:10px 16px;margin-top:15px;flex-wrap:wrap;justify-content:flex-start}
+.section-map .jump-detail, .section-map .paired, .section-map .go-honors {font-size:14px;font-weight:600}
+.section-map .jump-detail {padding:8px 15px;color:#041321;background:var(--tint);border-radius:4px}
+.section-map .jump-detail span {margin-inline-start:7px}
+.section-map .jump-detail:hover {filter:brightness(1.09)}
+.section-map .paired {color:var(--tint);padding:4px 0;text-wrap:balance}
+.section-map .paired span {color:#a4b7ce;font-weight:400}
+.section-map .paired:hover, .section-map .go-honors:hover {text-decoration:underline;text-underline-offset:4px}
+
+/* Honors orbit a single school. */
+.section-map .satellite {position:absolute;translate:-50% -50%;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;pointer-events:auto}
+.section-map .satellite i {display:block;transform:rotate(45deg);width:10px;height:10px;background:#ffe3b2;border:1px solid #fff3df;box-shadow:0 0 5px #ffce868f,0 0 14px #ffc58796}
+.section-map .satellite:is(:hover,[aria-pressed=true]) {border:1px dashed #f5c288;background:#ffb55a26}
+.section-map .satellite[aria-pressed=true] i {scale:1.35;background:#fff}
+.section-map .go-honors {display:flex;align-items:center;gap:10px;color:var(--tint);padding:7px 0;margin-top:8px}
+
+@media(max-width:1080px){
+  .section-map .map-aside {padding:16px 19px}
+  .section-map .spot span:not(:empty) {padding-inline-start:9px;margin-inline-start:3px}
+  .section-map .go-row {gap:6px 12px}
+  .section-map .jump-detail, .section-map .paired {font-size:13px}
+}
+
+@media(max-width:850px){
+  .section-map .survey {grid-template-columns:minmax(0,1fr)}
+  .section-map .map-plot {min-height:clamp(262px,52vw,331px)}
+  .section-map .map-aside {border:none;border-top:1px solid #425874}
+  .section-map .map-aside::after, .section-map .light-line {display:none}
+  .section-map .map-aside::before {background:linear-gradient(90deg,var(--tint),transparent)}
+  .section-map .place-pin {width:clamp(44px,11.6cqw,64px)}
+  .section-map .map-plot[data-count="1"] .place-pin {width:clamp(60px,18cqw,90px)}
+  .section-map .map-plot[data-count="1"] .orbit-name {top:calc(100% + 12px)}
+  .section-map .adjust button {width:36px;height:36px}
+  .section-map .sheets {top:9px;inset-inline-start:10px}
+  .section-map .sheets button {min-height:30px}
+  .section-map .mini-diagram {height:106px}
+  .section-map .spot {font-size:12px}
+  .section-map .place-preview h3 {margin:2px 0 4px}
+}
+
+@media(max-width:560px){
+  .section-map .map-aside {padding:12px 16px 16px}
+  .section-map .orbit-name {font-size:12px;top:calc(100% + 10px)}
+  .section-map .spot span:not(:empty) {font-size:11.5px;letter-spacing:.025em}
+  .section-map .sheets button {font-size:12px}
+  .section-map .mini-diagram {height:99px;margin-bottom:13px}
+  .section-map .map-figure>span {font-size:10px}
+  .section-map .map-figure {margin-top:10px}
+  .section-map .run-path {bottom:4px}
+  .section-map .go-row {margin-top:12px}
+  .section-map .place-preview .synopsis {font-size:13px}
+  .section-map .place-preview p {line-height:1.6}
+}
+
+@media(max-width:465px){
+  .section-map .orbit-name>span {display:none}
+  .section-map .map-plot[data-count="4"] .orbit-name {max-width:45cqw}
+}
+
+@media(max-width:360px){
+  .section-map .spot span:not(:empty) {font-size:10px;letter-spacing:0}
+  .section-map .paired span {display:none}
+  .section-map .map-aside {padding-inline:12px}
+  .section-map .adjust {gap:3px}
+  .section-map .jump-detail {padding-inline:11px}
+  .section-map .orbit-name {font-size:11.5px}
+}
+@media(max-width:480px){
+  .section-map .map-heading {gap:5px 12px}
+  .section-map .map-heading p {font-size:.8rem}
+  .section-map .sheets button {padding-inline:9px}
+  .section-map .place-preview h3 {font-size:18px}
+}
